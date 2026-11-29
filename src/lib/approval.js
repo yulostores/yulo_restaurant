@@ -85,7 +85,7 @@ export function approvalBadge(approvalStatus) {
 // or corrects the application, plus their own account page.
 // /payments/settings too: the bank account can be added while the application is under
 // review (the API allows it at any approvalStatus), so the first payout isn't held for it.
-export const ALWAYS_ALLOWED_PATHS = ["/store-settings", "/profile", "/payments/settings"];
+export const ALWAYS_ALLOWED_PATHS = ["/store-settings", "/profile", "/payments/settings", "/invoices"];
 
 export function isAlwaysAllowed(pathname) {
   return ALWAYS_ALLOWED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

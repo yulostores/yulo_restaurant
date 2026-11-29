@@ -19,6 +19,7 @@ import {
   X,
   BellRing,
   Wallet,
+  FileText,
 } from "lucide-react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -74,6 +75,8 @@ const NAV_SECTIONS = [
     title: "Account",
     items: [
       { to: "/payments", label: "Payments & Payouts", icon: Wallet },
+      // Tax invoices for what the restaurant bought from Yulo (platform plan, QR stands…).
+      { to: "/invoices", label: "Invoices", icon: FileText },
       { to: "/staff", label: "Staff Management", icon: Users },
       { to: "/store-settings", label: "Store Settings", icon: Store },
       { to: "/profile", label: "Profile", icon: UserRound },

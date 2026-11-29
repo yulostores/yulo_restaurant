@@ -17,6 +17,7 @@ import BillDetails from "./screens/BillDetails";
 import Profile from "./screens/Profile";
 import BankPayoutSettings from "./screens/payments/BankPayoutSettings";
 import Payments from "./screens/payments/Payments";
+import Invoices from "./screens/Invoices";
 import StatementDetail from "./screens/payments/StatementDetail";
 import PaymentDetail from "./screens/payments/PaymentDetail";
 import { PaymentIssueDetail, PaymentIssuesList } from "./screens/payments/PaymentIssues";
@@ -64,6 +65,8 @@ export default function App() {
       <Route path="/payments/settings" element={<OwnerRoute><ApprovalGate><BankPayoutSettings /></ApprovalGate></OwnerRoute>} />
       {/* Payments & Payouts — approved restaurants (the payments API answers 403 before approval). */}
       <Route path="/payments" element={<OwnerRoute><ApprovalGate><Payments /></ApprovalGate></OwnerRoute>} />
+      {/* Tax invoices from Yulo — open before approval too (lib/approval.js ALWAYS_ALLOWED_PATHS). */}
+      <Route path="/invoices" element={<OwnerRoute><ApprovalGate><Invoices /></ApprovalGate></OwnerRoute>} />
       <Route path="/payments/statements/:statementId" element={<OwnerRoute><ApprovalGate><StatementDetail /></ApprovalGate></OwnerRoute>} />
       <Route path="/payments/orders/:orderId" element={<OwnerRoute><ApprovalGate><PaymentDetail kind="order" /></ApprovalGate></OwnerRoute>} />
       <Route path="/payments/bills/:billId" element={<OwnerRoute><ApprovalGate><PaymentDetail kind="bill" /></ApprovalGate></OwnerRoute>} />

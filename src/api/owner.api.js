@@ -154,6 +154,10 @@ export const ownerApi = {
         responseType: "blob",
       })
       .then(pdfFile),
+  // ── Invoices: what the restaurant bought from Yulo (platform-fee plan, QR stands…) ──
+  listInvoices: (rId, params = {}) => client.get(`/owner/${rId}/invoices`, { params }),
+  downloadInvoicePdf: (rId, invoiceId) =>
+    client.get(`/owner/${rId}/invoices/${invoiceId}/pdf`, { responseType: "blob" }).then(pdfFile),
   downloadPaymentPdf: (rId, kind, id) =>
     client
       .get(
