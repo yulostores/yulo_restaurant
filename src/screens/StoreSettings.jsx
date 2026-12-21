@@ -1196,6 +1196,9 @@ export default function StoreSettings() {
   const fieldLocked = (field, locked) =>
     locked &&
     !(field.path === "settings.gstNumber" && form.gstRegistered && !savedSettings.gstNumber) &&
+    // The registered business name came after most stores saved their licences — it can be
+    // filled in once; after that, like the rest, only Yulo support changes it.
+    !(field.path === "settings.gstLegalName" && !savedSettings.gstLegalName) &&
     // A partnership saved before partner names existed can still add them, once.
     !(field.path === "settings.partnerNames" && !(savedSettings.partnerNames ?? []).length);
   // A field shown only while another holds a value (partner names → a partnership).
