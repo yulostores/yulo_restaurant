@@ -11,10 +11,11 @@
 // degrades to showing the current status alone rather than pretending to a history it
 // doesn't have.
 
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import RiderPickupOtp from "@/components/RiderPickupOtp";
 
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 // 'placed' is a customer order the restaurant hasn't accepted yet (Incoming Orders);
 // 'confirmed' is accepted, not yet started by the kitchen.
@@ -33,13 +34,19 @@ export function statusLabel(status) {
   return STATUS_LABEL[status] ?? String(status ?? "").replace(/_/g, " ") ?? "—";
 }
 
+// Badge colour per status. The chef screen also renders these (outside the owner theme),
+// so the original colours stay the default; the four statuses the redesign colours
+// differently use `status-*` Badge variants that switch only under `owner:` — awaiting
+// acceptance in the brand tint, ready green, served blue, completed green.
 export function statusVariant(status) {
   const key = String(status ?? "").toLowerCase();
-  if (key === "served" || key === "delivered") return "ok";
-  if (key === "ready") return "info";
+  if (key === "served") return "statusServed";
+  if (key === "delivered") return "ok";
+  if (key === "ready") return "statusReady";
+  if (key === "completed") return "statusCompleted";
   if (key === "preparing" || key === "out_for_delivery") return "warn";
   if (key === "cancelled") return "danger";
-  if (key === "placed") return "danger";
+  if (key === "placed") return "statusPlaced";
   return "muted";
 }
 
@@ -137,6 +144,125 @@ export function ownerCancellationReason(order) {
   return reason;
 }
 
+// ── The redesign's order-card vocabulary (design `.o-section`, `.ocard`) ──
+// Shared by Manage Orders, Incoming Orders, Cancellations and Bills so the four read as one.
+export const oc = {
+  // `.ocard`: white, radius 20, elevation-1, p-24, gap-16.
+  card: "flex min-w-0 flex-col gap-4 rounded-[20px] bg-ds-card p-6 shadow-e1",
+  top: "flex items-start justify-between gap-3",
+  who: "text-base font-medium leading-normal text-ds-text",
+  sub: "text-sm leading-snug text-ds-text3",
+  when: "mt-0.5 text-xs font-medium text-ds-text2",
+  rt: "flex shrink-0 flex-col items-end gap-1.5",
+  // `.mid`: top-bordered row, item count left, `.amt` right.
+  mid: "flex items-center justify-between gap-3 border-t border-ds-n200 pt-4",
+  icount: "text-base text-ds-text2",
+  amt: "text-xl font-bold tabular-nums text-ds-text",
+  acts: "flex flex-wrap items-center gap-3",
+  // `.o-grid`: three across on a wide screen.
+  grid: "grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3",
+  // `.btn-text` (Reject): neutral text pill that turns red on hover.
+  textBtn:
+    "inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ds-text2 transition-[background-color,color,transform] duration-150 hover:bg-ds-e100 hover:text-ds-e700 active:scale-[.98] disabled:pointer-events-none disabled:opacity-40",
+  meta: "text-sm text-ds-text3",
+  // Notices: soft status fills.
+  okNote: "rounded-2xl bg-ds-s100 px-4 py-3 text-sm text-ds-s700",
+  errNote: "rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700",
+  warnNote: "rounded-2xl bg-ds-w100 px-4 py-3 text-sm text-ds-w700",
+};
+
+// `.ago`: 12 px with an orange dot (red and blinking once it is late).
+export function OAgo({ late = false, className, children, ...rest }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ds-text2",
+        "before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-ds-p500 before:content-['']",
+        late && "font-semibold text-ds-e700 before:animate-pulse before:bg-ds-e500",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </span>
+  );
+}
+
+// `.o-head`: 20/600 title with a count pill. `tone="req"` paints the title primary-700.
+export function OSectionHead({ title, count, icon: Icon, tone, children }) {
+  const tinted = tone === "req" || tone === "new";
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      {Icon ? <Icon className="h-5 w-5 text-ds-p700" /> : null}
+      <h2 className={cn("text-xl font-semibold leading-[1.3]", tone === "req" ? "text-ds-p700" : "text-ds-text")}>
+        {title}
+      </h2>
+      {count != null ? (
+        <span
+          className={cn(
+            "grid h-6 min-w-6 place-items-center rounded-full px-2 text-xs font-semibold text-ds-text2",
+            tinted ? "bg-ds-n0" : "bg-ds-n75",
+          )}
+        >
+          {count}
+        </span>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+// `.o-section` (and `.tinted.req` / `.tinted.new`).
+export function OSection({ tone, className, children, ...rest }) {
+  return (
+    <section
+      className={cn(
+        "flex flex-col gap-4",
+        tone && "rounded-[20px] px-3 pb-5 pt-4",
+        tone === "req" && "border border-[#FBEFC9] bg-ds-w100 owner-dark:border-ds-w100",
+        tone === "new" && "border border-ds-p50 bg-ds-n50",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </section>
+  );
+}
+
+// The design's `.search`: a 48 px pill, 20 px icon at the left, 16 px text, orange focus.
+export function SearchField({ value, onChange, placeholder, label, className }) {
+  return (
+    <div className={cn("relative w-full sm:w-[420px]", className)}>
+      <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-ds-n500" />
+      <input
+        type="search"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        aria-label={label ?? placeholder}
+        autoComplete="off"
+        className="h-12 w-full rounded-full border border-ds-border bg-ds-n0 pl-[52px] pr-5 text-base text-ds-text outline-none transition-colors placeholder:text-ds-text3 hover:border-ds-p200 focus:border-2 focus:border-ds-p500 focus:pl-[51px] focus:pr-[19px]"
+      />
+    </div>
+  );
+}
+
+// `.o-empty`: centred, a faded 96 px icon tile, then the message.
+export function OEmpty({ icon: Icon, title, children }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+      {Icon ? (
+        <span className="mb-2 grid h-24 w-24 place-items-center rounded-[20px] bg-ds-p50 text-ds-p700 opacity-50">
+          <Icon className="h-10 w-10" />
+        </span>
+      ) : null}
+      {title ? <p className="text-base font-semibold text-ds-text">{title}</p> : null}
+      {children ? <div className="max-w-sm text-sm text-ds-text3">{children}</div> : null}
+    </div>
+  );
+}
+
 export function orderCode(order) {
   return `#${String(order?._id ?? "").slice(-6).toUpperCase()}`;
 }
@@ -144,8 +270,8 @@ export function orderCode(order) {
 function Field({ label, children }) {
   return (
     <div>
-      <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-[#24190f]">{children ?? "—"}</p>
+      <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-xs owner:font-medium owner:normal-case owner:tracking-normal owner:text-ds-text3">{label}</p>
+      <p className="mt-0.5 text-sm font-medium text-[#24190f] owner:text-ds-text">{children ?? "—"}</p>
     </div>
   );
 }
@@ -156,7 +282,7 @@ function Timeline({ history, currentStatus }) {
     return (
       <p className="text-sm text-muted-foreground">
         No transition history recorded for this order. Current status:{" "}
-        <span className="font-medium text-[#24190f]">{statusLabel(currentStatus)}</span>.
+        <span className="font-medium text-[#24190f] owner:text-ds-text">{statusLabel(currentStatus)}</span>.
       </p>
     );
   }
@@ -176,13 +302,13 @@ function Timeline({ history, currentStatus }) {
             <div className="flex flex-col items-center">
               <span
                 className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-                  last ? "bg-brand-orange" : "bg-brand-cream"
+                  last ? "bg-brand-orange owner:bg-ds-p500" : "bg-brand-cream owner:bg-ds-n200"
                 }`}
               />
-              {!last ? <span className="w-px flex-1 bg-brand-cream" /> : null}
+              {!last ? <span className="w-px flex-1 bg-brand-cream owner:bg-ds-n200" /> : null}
             </div>
             <div className={last ? "pb-0" : "pb-4"}>
-              <p className="text-sm font-semibold text-[#24190f]">{statusLabel(entry.status)}</p>
+              <p className="text-sm font-semibold text-[#24190f] owner:text-ds-text">{statusLabel(entry.status)}</p>
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(entry.at)}
                 {who ? ` · by ${who}` : ""}
@@ -206,7 +332,7 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-black/60 p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex flex-col bg-black/60 p-3 sm:p-6 owner:bg-black/40"
       role="dialog"
       aria-modal="true"
       aria-label={`Order ${orderCode(order)}`}
@@ -214,19 +340,19 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="mx-auto flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-brand-cream/60 px-5 py-4">
+      <div className="mx-auto flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl owner:rounded-[20px] owner:bg-ds-card owner:shadow-e3">
+        <div className="flex items-start justify-between gap-3 border-b border-brand-cream/60 px-5 py-4 owner:border-ds-border-card owner:px-6 owner:py-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-base font-bold">{orderCode(order)}</p>
+              <p className="text-base font-bold owner:text-xl owner:leading-[1.3] owner:tracking-[-0.2px] owner:text-ds-text">{orderCode(order)}</p>
               <Badge variant={statusVariant(order.status)}>{statusLabel(order.status)}</Badge>
               {tableLabel ? (
-                <span className="rounded-full bg-brand-cream/50 px-2.5 py-1 text-[11px] font-bold text-[#5a403e]">
+                <span className="rounded-full bg-brand-cream/50 px-2.5 py-1 text-[11px] font-bold text-[#5a403e] owner:bg-ds-p50 owner:px-3 owner:text-[13px] owner:font-semibold owner:text-ds-p700">
                   {tableLabel}
                 </span>
               ) : null}
               {order.round ?? order.batchNumber ? (
-                <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-bold text-[#5F5F5F]">
+                <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-bold text-[#5F5F5F] owner:bg-ds-n75 owner:px-3 owner:text-[13px] owner:font-semibold owner:text-ds-n600">
                   Round {order.round ?? order.batchNumber}
                 </span>
               ) : null}
@@ -238,23 +364,23 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-brand-cream/40"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-brand-cream/40 owner:h-10 owner:w-10 owner:rounded-full owner:text-ds-text2 owner:hover:bg-ds-n75 owner:hover:text-ds-text"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 owner:px-6 owner:py-5">
           <RiderPickupOtp order={order} className="mb-4" />
           {order.status === "placed" ? (
-            <p className="mb-4 rounded-xl bg-[#FCE9E4] px-3.5 py-2.5 text-sm text-brand-maroon">
+            <p className="mb-4 rounded-xl bg-[#FCE9E4] px-3.5 py-2.5 text-sm text-brand-maroon owner:rounded-2xl owner:bg-ds-p50 owner:px-4 owner:py-3 owner:text-ds-p700">
               Waiting for the restaurant to accept this order — accept or reject it from
               Incoming Orders. The kitchen and waiters can't see it until then.
             </p>
           ) : null}
           {order.status === "cancelled" ? (
-            <div className="mb-4 rounded-xl bg-[#FCE9E4] px-3.5 py-2.5 text-sm text-brand-maroon">
+            <div className="mb-4 rounded-xl bg-[#FCE9E4] px-3.5 py-2.5 text-sm text-brand-maroon owner:rounded-2xl owner:bg-ds-e100 owner:px-4 owner:py-3 owner:text-ds-e700">
               <p className="font-semibold">{cancelledByLabel(order)}</p>
               {ownerCancellationReason(order) ? <p>Reason: {ownerCancellationReason(order)}</p> : null}
               {order.refundStatus === "pending" ? (
@@ -285,14 +411,14 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
           </div>
 
           <div className="mt-5">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-base owner:font-semibold owner:normal-case owner:tracking-normal owner:text-ds-text">
               Items ({itemCount})
             </p>
-            <div className="rounded-xl border border-brand-cream/60">
+            <div className="rounded-xl border border-brand-cream/60 owner:rounded-2xl owner:border-ds-border-card">
               {items.map((item, i) => (
                 <div
                   key={item.menuItemId ?? i}
-                  className="flex items-start justify-between gap-3 border-b border-brand-cream/50 px-3.5 py-2.5 last:border-0"
+                  className="flex items-start justify-between gap-3 border-b border-brand-cream/50 px-3.5 py-2.5 last:border-0 owner:border-ds-border-card owner:px-4 owner:py-3"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
@@ -312,7 +438,7 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
                 <p className="px-3.5 py-4 text-sm text-muted-foreground">No items on this order.</p>
               ) : null}
             </div>
-            <div className="mt-2 flex justify-between px-1 text-sm font-bold">
+            <div className="mt-2 flex justify-between px-1 text-sm font-bold owner:mt-3 owner:text-base owner:text-ds-text">
               <span>Subtotal</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
@@ -320,7 +446,7 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
 
           {order.specialInstructions ? (
             <div className="mt-5">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-base owner:font-semibold owner:normal-case owner:tracking-normal owner:text-ds-text">
                 Kitchen instructions
               </p>
               <p className="text-sm text-muted-foreground">“{order.specialInstructions}”</p>
@@ -329,7 +455,7 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
 
           {order.cookingInstructions ? (
             <div className="mt-5">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-base owner:font-semibold owner:normal-case owner:tracking-normal owner:text-ds-text">
                 Cooking request
               </p>
               <p className="text-sm text-muted-foreground">“{order.cookingInstructions}”</p>
@@ -338,7 +464,7 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
 
           {order.deliveryAddress?.street ? (
             <div className="mt-5">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-base owner:font-semibold owner:normal-case owner:tracking-normal owner:text-ds-text">
                 Delivery address
               </p>
               {/* The flat number on its own line, in bold. It is the one part of an address
@@ -387,23 +513,23 @@ export default function OrderDetailsDialog({ order, onClose, action, footer }) {
           ) : null}
 
           <div className="mt-5">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground owner:text-base owner:font-semibold owner:normal-case owner:tracking-normal owner:text-ds-text">
               Status timeline
             </p>
             <Timeline history={order.statusHistory} currentStatus={order.status} />
           </div>
         </div>
 
-        {footer ? <div className="border-t border-brand-cream/60 px-5 py-4">{footer}</div> : null}
+        {footer ? <div className="border-t border-brand-cream/60 px-5 py-4 owner:border-ds-border-card owner:px-6">{footer}</div> : null}
 
         {/* Optional quick action (e.g. Kitchen Display's "Mark as Ready"). */}
         {action ? (
-          <div className="border-t border-brand-cream/60 px-5 py-4">
+          <div className="border-t border-brand-cream/60 px-5 py-4 owner:border-ds-border-card owner:px-6">
             <button
               type="button"
               disabled={action.busy}
               onClick={action.onClick}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-gradient py-3 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-gradient py-3 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-60 owner:h-12 owner:rounded-full owner:bg-ds-p500 owner:py-0 owner:font-semibold owner:shadow-e2-primary owner:hover:bg-ds-p700 owner:hover:brightness-100"
             >
               {action.busy ? "Updating…" : action.label}
             </button>

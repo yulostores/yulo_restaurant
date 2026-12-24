@@ -29,6 +29,19 @@ export function usePaymentsOverview(restaurantId, params) {
   });
 }
 
+// The redesign's week card: one week's online earnings, table dues and takings, summed.
+export function usePaymentsWeek(restaurantId, weekStart) {
+  return useQuery({
+    queryKey: ["payments", restaurantId, "week", weekStart ?? null],
+    queryFn: () =>
+      ownerApi
+        .getPaymentsWeek(restaurantId, weekStart ? { weekStart } : {})
+        .then((r) => r.data.data),
+    enabled: !!restaurantId,
+    staleTime: 30_000,
+  });
+}
+
 export function usePayoutHistory(restaurantId, params) {
   const p = clean(params);
   return useQuery({

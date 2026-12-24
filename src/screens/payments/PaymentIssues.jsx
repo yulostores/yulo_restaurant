@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import {
@@ -32,7 +32,7 @@ import {
 } from "@/lib/paymentIssues";
 import { dayLabel, periodLabel, rupees, shortDay } from "@/lib/payments";
 import { cn } from "@/lib/utils";
-import { SectionError } from "./parts";
+import { PyBack, SectionError } from "./parts";
 import { TicketPanel } from "./issues";
 import { Badge, Button, Card, CardContent, CardHeader, PayScope } from "./ui";
 
@@ -65,22 +65,19 @@ export function PaymentIssuesList() {
   }
 
   return (
-    <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-6xl pb-10">
-        <Link
-          to="/payments"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Payments
-        </Link>
-        <h1 className="text-2xl font-bold">Payment issues</h1>
-        <p className="mb-5 text-sm text-muted-foreground">
+    <DashboardLayout title="Payment issues">
+      <PayScope className="flex w-full flex-col gap-6 pb-10">
+        <div className="flex flex-col items-start gap-1">
+          <PyBack to="/payments">Payments</PyBack>
+          <p className="text-sm text-ds-text2">
           Issues you reported about payouts, orders and bills. A ticket never
           changes a payout — Yulo support reviews it and replies here.
-        </p>
+          </p>
+        </div>
 
+        {/* `.tabs`: pill segmented control with counts. */}
         <div
-          className="mb-4 flex flex-wrap gap-2"
+          className="inline-flex max-w-full flex-wrap gap-1 self-start rounded-[22px] bg-ds-n75 p-1"
           role="tablist"
           aria-label="Status"
         >
@@ -95,13 +92,22 @@ export function PaymentIssuesList() {
                 aria-selected={active}
                 onClick={() => pick(f.value)}
                 className={cn(
-                  "rounded-full border px-4 py-1.5 text-sm",
+                  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
                   active
-                    ? "border-[#14594a] bg-[#14594a] text-white"
-                    : "border-[#e3dfd4] bg-white hover:bg-[#efece4]",
+                    ? "bg-ds-p500 text-white"
+                    : "text-ds-text2 hover:text-ds-text",
                 )}
               >
-                {f.label} · {count}
+                {f.label}
+                <span className="sr-only"> · </span>
+                <span
+                  className={cn(
+                    "grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-xs tabular-nums",
+                    active ? "bg-ds-n0 text-ds-p700" : "bg-ds-n0 text-ds-text2",
+                  )}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
@@ -109,15 +115,15 @@ export function PaymentIssuesList() {
 
         <Card>
           <CardHeader className="pb-3">
-            <h2 className="text-base font-bold">Your tickets</h2>
+            <h2>Your tickets</h2>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="pt-0">
             {isLoading ? (
-              <p className="px-5 py-6 text-sm text-muted-foreground">
+              <p className="py-4 text-sm text-ds-text3">
                 Loading payment issues…
               </p>
             ) : isError ? (
-              <div className="px-5 py-4">
+              <div className="py-2">
                 <SectionError>
                   {errorMessage(
                     error,
@@ -126,13 +132,13 @@ export function PaymentIssuesList() {
                 </SectionError>
               </div>
             ) : data.tickets.length === 0 ? (
-              <div className="px-5 py-8 text-sm">
-                <p className="font-medium">
+              <div className="flex flex-col items-center gap-2 py-10 text-center text-sm">
+                <p className="font-semibold text-ds-text">
                   {status
                     ? "No tickets with this status"
                     : "No payment issues yet"}
                 </p>
-                <p className="text-muted-foreground">
+                <p className="text-ds-text3">
                   Report one from a statement or an order&apos;s payment page if
                   something looks wrong.
                 </p>
@@ -140,7 +146,7 @@ export function PaymentIssuesList() {
             ) : (
               <Table className={cn(isFetching && "opacity-70")}>
                 <TableHeader>
-                  <TableRow className="bg-[#efece4]">
+                  <TableRow>
                     <TableHead>Ticket</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Linked record</TableHead>
@@ -154,8 +160,8 @@ export function PaymentIssuesList() {
                   {data.tickets.map((t) => {
                     const badge = ticketStatusBadge(t.status);
                     return (
-                      <TableRow key={t._id} className="border-[#e3dfd4]">
-                        <TableCell className="font-mono text-xs">
+                      <TableRow key={t._id}>
+                        <TableCell className="text-[13px]">
                           {t.ticketNumber}
                         </TableCell>
                         <TableCell>{issueTypeLabel(t.issueType)}</TableCell>
@@ -169,7 +175,7 @@ export function PaymentIssuesList() {
                         <TableCell>
                           <Badge variant={badge.variant}>{badge.label}</Badge>
                           {t.status === "awaiting_restaurant" ? (
-                            <p className="mt-1 text-[11px] text-[#b3421e]">
+                            <p className="mt-1 text-xs text-ds-e700">
                               Yulo needs your reply
                             </p>
                           ) : null}
@@ -177,7 +183,7 @@ export function PaymentIssuesList() {
                         <TableCell>
                           <Link
                             to={`/payments/issues/${t._id}`}
-                            className="text-sm font-medium text-[#14594a] hover:underline"
+                            className="py-link !text-[13px]"
                           >
                             View ticket
                           </Link>
@@ -189,12 +195,12 @@ export function PaymentIssuesList() {
               </Table>
             )}
             {data && data.pages > 1 ? (
-              <div className="flex items-center justify-end gap-2 px-5 py-3 text-sm">
-                <span className="text-muted-foreground">
+              <div className="flex items-center justify-end gap-3 pt-3 text-sm text-ds-text2">
+                <span className="text-[13px]">
                   Page {data.page} of {data.pages}
                 </span>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
@@ -202,7 +208,7 @@ export function PaymentIssuesList() {
                   <ChevronLeft /> Previous
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={page >= data.pages}
                   onClick={() => setPage((p) => p + 1)}
@@ -229,26 +235,15 @@ export function PaymentIssueDetail() {
   } = usePaymentIssue(restaurantId, ticketId);
 
   return (
-    <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-3xl pb-10">
-        <Link
-          to="/payments/issues"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Payment issues
-        </Link>
-        <h1 className="mb-5 text-2xl font-bold">
-          {ticket ? (
-            <>
-              Ticket{" "}
-              <span className="whitespace-nowrap">{ticket.ticketNumber}</span>
-            </>
-          ) : (
-            "Payment issue"
-          )}
-        </h1>
+    <DashboardLayout
+      title={ticket ? `Ticket ${ticket.ticketNumber}` : "Payment issue"}
+    >
+      <PayScope className="flex w-full max-w-3xl flex-col gap-6 pb-10">
+        <div className="flex items-center">
+          <PyBack to="/payments/issues">Payment issues</PyBack>
+        </div>
         {isLoading ? (
-          <p className="text-muted-foreground">Loading the ticket…</p>
+          <p className="text-ds-text3">Loading the ticket…</p>
         ) : isError ? (
           <SectionError>
             {errorMessage(

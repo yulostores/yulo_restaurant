@@ -10,6 +10,19 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Manrope:wght@400;500;700;800&family=Geist:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    <!-- Owner portal: the redesigned theme (src/lib/ownerTheme.js) before the first paint, so
+         a reload never flashes the old look or the wrong light/dark. Not on the customer
+         menu or the staff apps. -->
+    <script>
+      (function () {
+        if (/^\/(order|waiter|chef)(\/|$)|^\/staff\/login/.test(location.pathname)) return;
+        var t = null;
+        try { t = localStorage.getItem("yulo-theme"); } catch (e) {}
+        if (t !== "dark" && t !== "light") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.classList.add("owner-ui");
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </head>
   <body>

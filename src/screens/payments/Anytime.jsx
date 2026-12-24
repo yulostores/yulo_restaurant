@@ -20,8 +20,8 @@ import { useDailyReport, usePaymentBalance, usePaymentsReceived } from "@/hooks/
 import { errorMessage } from "@/lib/errors";
 import { rupees } from "@/lib/payments";
 import { cn } from "@/lib/utils";
-import { KpiCard, SectionError } from "./parts";
-import { Badge, Button, Card, CardContent } from "./ui";
+import { KpiCard, SectionError, StatusDot } from "./parts";
+import { Badge, Button, Card } from "./ui";
 
 const DAY_MS = 86_400_000;
 const istDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
@@ -42,30 +42,52 @@ function saveFile(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// `.py-eq .t`: a soft grey box with a label, a 20px figure and a caption.
+function EqTile({ label, value, sub, dot }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-ds-border-card bg-ds-n25 p-4">
+      <span className="flex items-center gap-2 text-[13px] text-ds-text2">
+        {dot ? <StatusDot variant={dot} /> : null}
+        {label}
+      </span>
+      <b className="text-xl font-semibold tabular-nums text-ds-text">{value}</b>
+      {sub ? <span className="text-xs text-ds-text3">{sub}</span> : null}
+    </div>
+  );
+}
+
 export function BalanceCards({ restaurantId }) {
   const { data, isLoading, isError, error } = usePaymentBalance(restaurantId);
   if (isError) return <SectionError>{errorMessage(error, "Couldn't load your balance.")}</SectionError>;
   const last = data?.lastPayment;
+  // `.card.py-week`: the headline figure, then `.py-eq` tiles. Clearing is part of the balance
+  // (not subtracted from it), so the tiles carry no − / = operators.
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <KpiCard
-        tone="accent"
-        label="Balance owed to you"
-        value={isLoading ? "…" : rupees(data?.balancePaise ?? 0)}
-        sub={last ? `Last paid ${rupees(last.amountPaise)} on ${dateTimeText(last.paidAt)}` : "Yulo pays this to your bank account"}
-      />
-      <KpiCard
-        label="Still clearing"
-        value={isLoading ? "…" : rupees(data?.clearingPaise ?? 0)}
-        sub="Part of your balance · Razorpay T+2"
-      />
-      <KpiCard
-        tone="yulo"
-        label="Paid to you this month"
-        value={isLoading ? "…" : rupees(data?.paidThisMonthPaise ?? 0)}
-        sub={`${data?.paymentsThisMonth ?? 0} ${data?.paymentsThisMonth === 1 ? "payment" : "payments"}`}
-      />
-    </div>
+    <Card className="flex flex-col gap-5 p-6">
+      <div>
+        <p className="mt-2 text-xs font-medium uppercase tracking-[0.4px] text-ds-text3">Balance owed to you</p>
+        <p className="mb-1 mt-1.5 text-[40px] font-bold leading-[1.2] tracking-[-0.8px] tabular-nums text-ds-text">
+          {isLoading ? "…" : rupees(data?.balancePaise ?? 0)}
+        </p>
+        <p className="text-sm text-ds-text3">
+          {last ? `Last paid ${rupees(last.amountPaise)} on ${dateTimeText(last.paidAt)}` : "Yulo pays this to your bank account"}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <EqTile
+          label="Still clearing"
+          value={isLoading ? "…" : rupees(data?.clearingPaise ?? 0)}
+          sub="Part of your balance · Razorpay T+2"
+          dot="info"
+        />
+        <EqTile
+          label="Paid to you this month"
+          value={isLoading ? "…" : rupees(data?.paidThisMonthPaise ?? 0)}
+          sub={`${data?.paymentsThisMonth ?? 0} ${data?.paymentsThisMonth === 1 ? "payment" : "payments"}`}
+          dot="ok"
+        />
+      </div>
+    </Card>
   );
 }
 
@@ -83,26 +105,28 @@ function RangePicker({ from, to, onChange, children }) {
   const active = presets(today).find((p) => p.from === from && p.to === to);
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {presets(today).map((p) => (
           <button
             key={p.label}
             type="button"
             onClick={() => onChange(p.from, p.to)}
             className={cn(
-              "pay-figure h-[38px] rounded-full border px-4 text-[14px] font-semibold",
-              active?.label === p.label ? "border-[#14594a] bg-[#e0efea] text-[#14594a]" : "border-[#e3dfd4] bg-white text-[#596059]",
+              "h-10 rounded-full border px-3.5 text-sm font-medium transition-colors",
+              active?.label === p.label
+                ? "border-ds-p500 bg-ds-p500 font-semibold text-white"
+                : "border-ds-border bg-ds-n0 text-ds-text2 hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700",
             )}
           >
             {p.label}
           </button>
         ))}
       </div>
-      <label className="space-y-1 text-[12px] font-semibold text-[#596059]">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ds-text2">
         From
         <Input type="date" value={from} max={today} onChange={(e) => onChange(e.target.value, to < e.target.value ? e.target.value : to)} className="w-40" />
       </label>
-      <label className="space-y-1 text-[12px] font-semibold text-[#596059]">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ds-text2">
         To
         <Input type="date" value={to} min={from} max={today} onChange={(e) => onChange(from, e.target.value)} className="w-40" />
       </label>
@@ -143,22 +167,22 @@ export function DailyReport({ restaurantId }) {
           setTo(t2);
         }}
       >
-        <Button type="button" variant="outline" onClick={download} disabled={busy}>
+        <Button type="button" variant="outline" className="owner:h-11" onClick={download} disabled={busy}>
           <Download className="h-4 w-4" /> {busy ? "Preparing…" : "Download Excel"}
         </Button>
       </RangePicker>
 
       {isError ? <SectionError>{errorMessage(error, "Couldn't load the report.")}</SectionError> : null}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
         <KpiCard label="Net earned" value={rupees(t?.netEarnedPaise ?? 0)} sub={`${t?.entries ?? 0} orders & bills`} />
         <KpiCard label="Paid to you" value={rupees(t?.paidPaise ?? 0)} sub={`${t?.payments ?? 0} payments`} />
         <KpiCard label="Owed at the start" value={rupees(data?.openingBalancePaise ?? 0)} sub={dayText(from)} />
         <KpiCard tone="accent" label="Owed at the end" value={rupees(data?.closingBalancePaise ?? 0)} sub={dayText(to)} />
       </div>
 
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
+      <Card className="p-6">
+        <div>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -182,7 +206,7 @@ export function DailyReport({ restaurantId }) {
                     <TableCell className="text-right tabular-nums text-muted-foreground">{d.deductionsPaise ? `−${rupees(d.deductionsPaise)}` : rupees(0)}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{rupees(d.adjustmentsPaise)}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{rupees(d.netEarnedPaise)}</TableCell>
-                    <TableCell className={cn("text-right tabular-nums", d.paidPaise && "font-semibold text-[#1a6e43]")}>{rupees(d.paidPaise)}</TableCell>
+                    <TableCell className={cn("text-right tabular-nums", d.paidPaise && "font-semibold !text-ds-s700")}>{rupees(d.paidPaise)}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{rupees(d.closingBalancePaise)}</TableCell>
                   </TableRow>
                 ))}
@@ -194,9 +218,9 @@ export function DailyReport({ restaurantId }) {
               </TableBody>
             </Table>
           </div>
-        </CardContent>
+        </div>
       </Card>
-      <p className="text-[12px] leading-4 text-[#6f766f]">
+      <p className="text-xs text-ds-text3">
         Earnings are your share of orders and dine-in bills on the day they were recorded. Deductions are platform fees on bills paid at your counter and fees on refunded payments. Dates are in India time.
       </p>
     </div>
@@ -221,13 +245,13 @@ export function PaymentsReceived({ restaurantId }) {
           setPage(1);
         }}
       >
-        <p className="pb-2 text-[14px] text-[#596059]">
-          {data?.totals?.count ?? 0} payments · <strong className="text-[#1a1d1b]">{rupees(data?.totals?.amountPaise ?? 0)}</strong>
+        <p className="pb-3 text-sm text-ds-text2">
+          {data?.totals?.count ?? 0} payments · <strong className="text-ds-text">{rupees(data?.totals?.amountPaise ?? 0)}</strong>
         </p>
       </RangePicker>
       {isError ? <SectionError>{errorMessage(error, "Couldn't load your payments.")}</SectionError> : null}
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
+      <Card className="flex flex-col gap-2 p-6">
+        <div>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -244,12 +268,12 @@ export function PaymentsReceived({ restaurantId }) {
                 {(data?.payments ?? []).map((p) => (
                   <TableRow key={p._id}>
                     <TableCell>
-                      <span className="mr-2 font-mono text-[12px]">{p.paymentNumber}</span>
+                      <span className="mr-2 text-[13px] font-medium">{p.paymentNumber}</span>
                       <Badge variant={p.kind === "full" ? "ok" : "muted"}>{p.kind === "full" ? "Full balance" : "Part"}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{dateTimeText(p.paidAt)}</TableCell>
                     <TableCell>{p.modeLabel}</TableCell>
-                    <TableCell className="font-mono text-[13px]">{p.reference}</TableCell>
+                    <TableCell className="text-[13px] tabular-nums">{p.reference}</TableCell>
                     <TableCell className="text-muted-foreground">{p.beneficiary?.accountNumberLast4 ? `•••• ${p.beneficiary.accountNumberLast4}` : "—"}</TableCell>
                     <TableCell className="text-right font-semibold tabular-nums">{rupees(p.amountPaise)}</TableCell>
                   </TableRow>
@@ -263,19 +287,19 @@ export function PaymentsReceived({ restaurantId }) {
             </Table>
           </div>
           {(data?.pages ?? 0) > 1 ? (
-            <div className="flex items-center justify-end gap-2 border-t border-[#e3dfd4] px-4 py-3 text-sm">
-              <span className="text-muted-foreground">
+            <div className="flex items-center justify-end gap-3 pt-2 text-sm text-ds-text2">
+              <span className="text-[13px]">
                 Page {page} of {data.pages}
               </span>
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 Previous
               </Button>
-              <Button variant="outline" size="sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
+              <Button variant="secondary" size="sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
                 Next
               </Button>
             </div>
           ) : null}
-        </CardContent>
+        </div>
       </Card>
     </div>
   );

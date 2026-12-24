@@ -6,20 +6,17 @@
 // those fields existed show "Cancelled" with no reason.
 
 import { useMemo, useState } from "react";
-import { Search, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useOwnerOrdersPage } from "@/hooks/owner/useOrders";
 import DashboardLayout from "@/components/DashboardLayout";
-import { cancelledByLabel, ownerCancellationReason } from "@/components/OrderDetailsDialog";
+import {
+  OEmpty, OSection, OSectionHead, SearchField, cancelledByLabel, oc, orderCode, ownerCancellationReason,
+} from "@/components/OrderDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table, TableBody, TableCell,
-  TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const TYPES = [
@@ -41,14 +38,54 @@ function formatDateTime(value) {
   });
 }
 
+// `.card.stat`: label, a 32 px figure.
 function StatCard({ label, value }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <span className="text-[13px] text-muted-foreground">{label}</span>
-        <strong className="mt-2 block text-2xl font-bold leading-none">{value}</strong>
-      </CardContent>
+    <Card className="flex flex-col gap-1 p-6">
+      <span className="text-base leading-normal text-ds-text2">{label}</span>
+      <strong className="whitespace-nowrap text-[32px] font-bold leading-[1.2] tracking-[-0.64px] tabular-nums text-ds-text">
+        {value}
+      </strong>
     </Card>
+  );
+}
+
+function CancelledCard({ order: o }) {
+  const count = (o.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0);
+  const items = (o.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ") || "—";
+  const reason = ownerCancellationReason(o);
+  return (
+    <article className={oc.card}>
+      <div className={oc.top}>
+        <div className="min-w-0">
+          <p className={cn(oc.who, "flex items-center gap-1.5")}>
+            <XCircle className="h-4 w-4 shrink-0 text-ds-e500" />
+            {orderCode(o)}
+          </p>
+          <p className={cn(oc.sub, "capitalize")}>{(o.type ?? "").replace("_", " ") || "—"}</p>
+          <p className={oc.when}>Placed {formatDateTime(o.createdAt)}</p>
+        </div>
+        <div className={oc.rt}>
+          <Badge variant="danger">Cancelled</Badge>
+          {o.refundStatus === "pending" ? <Badge variant="warn">Refund pending</Badge> : null}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-medium text-ds-text">{cancelledByLabel(o)}</p>
+        {reason ? (
+          <p className="line-clamp-2 text-sm text-ds-text3" title={reason}>
+            {reason}
+          </p>
+        ) : null}
+        <p className="truncate text-xs text-ds-text3" title={items}>{items}</p>
+      </div>
+
+      <div className={cn(oc.mid, "mt-auto")}>
+        <span className={oc.icount}>{count} {count === 1 ? "item" : "items"}</span>
+        <span className={oc.amt}>{formatPrice(o.subtotal)}</span>
+      </div>
+    </article>
   );
 }
 
@@ -87,118 +124,67 @@ export default function Cancellations() {
   if (!restaurantId) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">No restaurant is linked to this account yet.</p>
+        <p className="text-ds-text3">No restaurant is linked to this account yet.</p>
       </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div>
-        <h1 className="text-2xl font-bold">Cancellations</h1>
-        <p className="text-sm text-muted-foreground">
-          Orders that were cancelled before they could be fulfilled.
-        </p>
-      </div>
+    <DashboardLayout subtitle="Orders that were cancelled before they could be fulfilled.">
+      {isError ? <p className={oc.errNote}>Failed to load: {error.message}</p> : null}
 
-      {isError ? <p className="text-sm text-brand-maroon">Failed to load: {error.message}</p> : null}
-
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <section className="grid grid-cols-2 gap-6 lg:grid-cols-3">
         <StatCard label="Cancelled orders" value={data?.total ?? "—"} />
         <StatCard label="Value on this page" value={formatPrice(lostValue)} />
         <StatCard label="On this page" value={orders.length} />
       </section>
 
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 pb-4">
-          <h2 className="text-base font-bold">Cancelled orders</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={type}
-              onChange={(e) => { setType(e.target.value); setPage(1); }}
-              className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
-            >
-              {TYPES.map((t) => (
-                <option key={t.value || "all"} value={t.value}>{t.label}</option>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter this page…"
+          label="Filter cancelled orders"
+        />
+        <select
+          value={type}
+          aria-label="Order type"
+          onChange={(e) => { setType(e.target.value); setPage(1); }}
+          className="ml-auto h-11 rounded-full border border-ds-border bg-ds-n25 px-4 text-sm text-ds-text outline-none transition-colors hover:border-ds-n500 focus:border-ds-p500 focus:bg-ds-n0"
+        >
+          {TYPES.map((t) => (
+            <option key={t.value || "all"} value={t.value}>{t.label}</option>
+          ))}
+        </select>
+      </div>
+
+      <OSection>
+        <OSectionHead title="Cancelled orders" count={visible.length} />
+        {visible.length === 0 ? (
+          isLoading ? (
+            <div className={oc.grid}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-[220px] animate-pulse rounded-[20px] bg-ds-n75" />
               ))}
-            </select>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter this page…"
-                className="w-56 pl-9"
-              />
             </div>
+          ) : (
+            <OEmpty icon={XCircle}>No cancelled orders. Nice.</OEmpty>
+          )
+        ) : (
+          <div className={oc.grid}>
+            {visible.map((o) => (
+              <CancelledCard key={o._id} order={o} />
+            ))}
           </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-brand-cream/60">
-                  <TableHead className="pl-6">Order</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Items</TableHead>
-                  <TableHead>Cancelled</TableHead>
-                  <TableHead>Placed</TableHead>
-                  <TableHead className="pr-6 text-right">Value</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((o) => (
-                  <TableRow key={o._id}>
-                    <TableCell className="pl-6">
-                      <span className="flex items-center gap-2 font-semibold">
-                        <XCircle className={cn("h-4 w-4 shrink-0 text-brand-maroon")} />
-                        #{String(o._id).slice(-6).toUpperCase()}
-                      </span>
-                    </TableCell>
-                    <TableCell className="capitalize text-muted-foreground">
-                      {(o.type ?? "").replace("_", " ") || "—"}
-                    </TableCell>
-                    <TableCell className="max-w-[280px] truncate">
-                      {(o.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ") || "—"}
-                    </TableCell>
-                    <TableCell className="max-w-[300px]">
-                      <p className="text-sm font-medium">{cancelledByLabel(o)}</p>
-                      {ownerCancellationReason(o) ? (
-                        <p className="truncate text-xs text-muted-foreground" title={ownerCancellationReason(o)}>
-                          {ownerCancellationReason(o)}
-                        </p>
-                      ) : null}
-                      {o.refundStatus === "pending" ? (
-                        <Badge variant="warn" className="mt-1">Refund pending</Badge>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDateTime(o.createdAt)}
-                    </TableCell>
-                    <TableCell className="pr-6 text-right font-semibold">
-                      {formatPrice(o.subtotal)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {visible.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                      {isLoading ? "Loading…" : "No cancelled orders. Nice."}
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+        )}
+      </OSection>
 
       {data && data.pages > 1 ? (
         <div className="flex items-center justify-center gap-3">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Previous
           </Button>
-          <span className="text-sm text-muted-foreground">Page {data.page} of {data.pages}</span>
+          <span className="text-sm text-ds-text3">Page {data.page} of {data.pages}</span>
           <Button
             variant="outline"
             size="sm"

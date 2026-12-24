@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageUp, Store } from "lucide-react";
+import { Check, ImageUp, Lock, Store } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { approvalBadge } from "@/lib/approval";
@@ -26,9 +26,10 @@ import ApprovalNotice from "@/components/ApprovalNotice";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 const PROFILE_KEY = ["user-profile"];
 
@@ -171,59 +172,34 @@ export default function Profile() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Loading profile…</p>
+        <p className="text-sm text-ds-text3">Loading profile…</p>
       </DashboardLayout>
     );
   }
   if (isError && !profile) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Failed to load your profile.</p>
+        <p className="text-sm text-ds-text3">Failed to load your profile.</p>
       </DashboardLayout>
     );
   }
 
-  return (
-    <DashboardLayout>
-      {/* Locked states explain themselves here; an approved one confirms itself. */}
-      <ApprovalNotice className="mb-5" />
-      <form onSubmit={handleSave} className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold">Profile</h1>
-            <p className="text-sm text-muted-foreground">
-              Manage your account details.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {status ? (
-              <span
-                className={
-                  status.tone === "ok"
-                    ? "text-sm text-brand-green"
-                    : "text-sm text-brand-maroon"
-                }
-              >
-                {status.text}
-              </span>
-            ) : null}
-            <Button
-              type="submit"
-              disabled={!dirty || !!nameError || !!phoneError || updateMutation.isPending}
-              className="bg-brand-gradient text-white hover:brightness-105"
-            >
-              {updateMutation.isPending ? "Saving…" : "Save Changes"}
-            </Button>
-          </div>
-        </div>
+  const roleLabel = (account?.role ?? "").replace("_", " ");
 
-        {/* Identity card — the avatar is the whole clickable target */}
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-            <label className="group relative cursor-pointer" title="Change photo">
-              <Avatar className="h-16 w-16">
+  return (
+    <DashboardLayout subtitle="Manage your account details.">
+      {/* Locked states explain themselves here; an approved one confirms itself. */}
+      <ApprovalNotice />
+      <form onSubmit={handleSave} className="flex flex-col gap-6">
+        {/* Personal details — the avatar is the whole clickable target */}
+        <Card className="flex flex-col gap-5 p-6">
+          <SectionHead title="Personal details" />
+
+          <div className="flex items-center gap-3.5">
+            <label className="group relative shrink-0 cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-ds-p500 focus-within:ring-offset-2" title="Change photo">
+              <Avatar className="h-14 w-14">
                 {avatarSrc ? <AvatarImage src={avatarSrc} alt={form.name || "Profile photo"} /> : null}
-                <AvatarFallback className="bg-brand-gradient text-lg font-semibold text-white">
+                <AvatarFallback className="bg-ds-p500 text-lg font-semibold text-white">
                   {initials(form.name)}
                 </AvatarFallback>
               </Avatar>
@@ -233,119 +209,163 @@ export default function Profile() {
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                className="hidden"
+                className="sr-only"
                 onChange={handleAvatarPick}
               />
             </label>
-            <div>
-              <h2 className="text-lg font-bold">{form.name || "—"}</h2>
-              <p className="text-sm capitalize text-muted-foreground">
-                {(account?.role ?? "").replace("_", " ") || "—"}
+            <div className="flex min-w-0 flex-col">
+              <b className="truncate text-base font-semibold text-ds-text">{form.name || "—"}</b>
+              <span className="text-[13px] capitalize text-ds-text3">
+                {roleLabel || "—"}
                 {account?.createdAt
                   ? ` · joined ${new Date(account.createdAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}`
                   : ""}
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              </span>
+              <span className="mt-0.5 text-xs text-ds-text3">
                 {avatarFile
                   ? `${avatarFile.name} — uploads on save`
                   : "JPEG, PNG or WebP · max 2 MB"}
-              </p>
+              </span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Account details */}
-        <Card>
-          <CardHeader className="pb-4">
-            <h2 className="text-base font-bold">Account Details</h2>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-name">Full Name</Label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <FormField id="profile-name" label="Full Name" required error={nameError}>
               <Input
                 id="profile-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 aria-invalid={!!nameError}
+                className={nameError ? ERR_INPUT : undefined}
               />
-              {nameError ? (
-                <p className="text-[11px] text-brand-maroon">{nameError}</p>
-              ) : null}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-phone">Mobile number (used to sign in)</Label>
-              <Input
-                id="profile-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={form.phone}
-                maxLength={10}
-                aria-invalid={!!phoneError}
-                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "") }))}
-              />
-              {phoneError ? <p className="text-[11px] text-brand-maroon">{phoneError}</p> : null}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-email">Email</Label>
+            </FormField>
+            <FormField id="profile-phone" label="Mobile number (used to sign in)" required error={phoneError}>
+              <div className="relative">
+                <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-text3">
+                  +91
+                </span>
+                <Input
+                  id="profile-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  maxLength={10}
+                  aria-invalid={!!phoneError}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "") }))}
+                  className={cn("owner:pl-12 pl-12 tabular-nums", phoneError && ERR_INPUT)}
+                />
+              </div>
+            </FormField>
+            <FormField id="profile-email" label="Email">
               {/* The profile endpoint doesn't accept an email change. */}
-              <Input id="profile-email" value={account?.email ?? ""} disabled />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-role">Role</Label>
-              <Input
-                id="profile-role"
-                value={(account?.role ?? "").replace("_", " ")}
-                disabled
-                className="capitalize"
-              />
-            </div>
-          </CardContent>
+              <LockedInput id="profile-email" value={account?.email ?? ""} />
+            </FormField>
+            <FormField id="profile-role" label="Role">
+              <LockedInput id="profile-role" value={roleLabel} className="capitalize" />
+            </FormField>
+          </div>
         </Card>
 
         {/* Restaurant — read-only. Editing lives on /store-settings, which owns
             the Restaurant record and its brand assets. */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-4">
-            <h2 className="text-base font-bold">Restaurant</h2>
-            <Button asChild variant="outline" size="sm" className="border-brand-orange/40 text-brand-orange">
-              <Link to="/store-settings">Manage in Store Settings</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {restaurant ? (
-              <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2DFDE] bg-[#FCFAF7]">
-                  {restaurant.logo ? (
-                    <img src={restaurant.logo} alt={`${restaurant.name} logo`} className="h-full w-full object-contain" />
-                  ) : (
-                    <Store className="h-5 w-5 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-bold">{restaurant.name || "—"}</p>
-                  {/* The approval state as a chip rather than grey lowercase body
-                      text, which read as a category label, not a verdict. */}
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <Badge variant={approvalBadge(restaurant.approvalStatus).variant}>
-                      {approvalBadge(restaurant.approvalStatus).label}
-                    </Badge>
-                    {restaurant.address?.city ? (
-                      <span className="text-sm text-muted-foreground">
-                        {restaurant.address.city}
-                      </span>
-                    ) : null}
-                  </div>
+        <Card className="flex flex-col gap-5 p-6">
+          <SectionHead
+            title="Restaurant"
+            right={
+              <Button asChild variant="outline" className="h-10">
+                <Link to="/store-settings">Manage in Store Settings</Link>
+              </Button>
+            }
+          />
+          {restaurant ? (
+            <div className="flex items-center gap-3.5 rounded-2xl border border-ds-border-card p-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ds-border bg-ds-n25">
+                {restaurant.logo ? (
+                  <img src={restaurant.logo} alt={`${restaurant.name} logo`} className="h-full w-full object-contain" />
+                ) : (
+                  <Store className="h-5 w-5 text-ds-text3" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-ds-text">{restaurant.name || "—"}</p>
+                {/* The approval state as a chip rather than grey lowercase body
+                    text, which read as a category label, not a verdict. */}
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant={approvalBadge(restaurant.approvalStatus).variant}>
+                    {approvalBadge(restaurant.approvalStatus).label}
+                  </Badge>
+                  {restaurant.address?.city ? (
+                    <span className="text-sm text-ds-text3">
+                      {restaurant.address.city}
+                    </span>
+                  ) : null}
                 </div>
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No restaurant yet — set one up in Store Settings.
-              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-ds-text3">
+              No restaurant yet — set one up in Store Settings.
+            </p>
+          )}
+        </Card>
+
+        {/* Save bar — the design's sticky status + save strip. */}
+        <Card className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-4 shadow-e3 owner:shadow-e3">
+          <span
+            role="status"
+            className={cn(
+              "flex items-center gap-1.5 text-sm",
+              status?.tone === "ok" ? "text-ds-s700" : "text-ds-e700",
             )}
-          </CardContent>
+          >
+            {status?.tone === "ok" ? <Check className="h-4 w-4" /> : null}
+            {status?.text ?? ""}
+          </span>
+          <Button
+            type="submit"
+            disabled={!dirty || !!nameError || !!phoneError || updateMutation.isPending}
+          >
+            {updateMutation.isPending ? "Saving…" : "Save Changes"}
+          </Button>
         </Card>
       </form>
     </DashboardLayout>
+  );
+}
+
+const ERR_INPUT = "owner:border-ds-e500 owner:focus-visible:border-ds-e500 owner:focus-visible:ring-ds-e500";
+
+// Design `.ss-ch`: card title with an optional action on the right.
+function SectionHead({ title, right }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">{title}</h2>
+      {right}
+    </div>
+  );
+}
+
+// Design `.ss-f`: label (red star when required), control, help/error line.
+function FormField({ id, label, required, error, children }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id} className="flex items-baseline gap-1 text-sm font-medium text-ds-text">
+        {label}
+        {required ? <i className="not-italic text-ds-e500">*</i> : null}
+      </Label>
+      {children}
+      {error ? <p className="text-xs leading-[1.4] text-ds-e700">{error}</p> : null}
+    </div>
+  );
+}
+
+// Design's locked field: greyed pill with a lock at the right.
+function LockedInput({ className, ...props }) {
+  return (
+    <div className="relative">
+      <Input {...props} disabled className={cn("owner:pr-10 pr-10", className)} />
+      <Lock aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-text3" />
+    </div>
   );
 }

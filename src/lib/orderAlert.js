@@ -5,6 +5,8 @@
 // on a portal the owner has clicked into that is already true, and if it isn't the call
 // simply fails silently — the on-screen alert still shows, which is what matters.
 
+import { useSyncExternalStore } from "react";
+
 const SOUND_KEY = "yulo_owner_order_sound";
 
 export function isOrderSoundOn() {
@@ -15,12 +17,30 @@ export function isOrderSoundOn() {
   }
 }
 
+const soundListeners = new Set();
+let soundOverride = null; // the choice made this visit, when storage is blocked
+
 export function setOrderSoundOn(on) {
+  soundOverride = on;
   try {
     window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
   } catch {
     // Storage blocked (private mode) — the choice just won't persist.
   }
+  soundListeners.forEach((fn) => fn());
+}
+
+/** The sound choice, kept in step everywhere it is shown (top bar, Incoming Orders). */
+export function useOrderSound() {
+  const on = useSyncExternalStore(
+    (fn) => {
+      soundListeners.add(fn);
+      return () => soundListeners.delete(fn);
+    },
+    () => soundOverride ?? isOrderSoundOn(),
+    () => true,
+  );
+  return [on, setOrderSoundOn];
 }
 
 let audioContext = null;
@@ -56,7 +76,7 @@ export function installAudioUnlock() {
 
 // Two short rising tones — distinct from a notification "ding", hard to miss in a kitchen.
 export function playNewOrderChime() {
-  if (!isOrderSoundOn()) return;
+  if (!(soundOverride ?? isOrderSoundOn())) return;
   try {
     if (!ensureContext()) return;
 

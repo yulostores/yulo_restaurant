@@ -45,57 +45,53 @@ export default function Invoices() {
   if (!restaurantId) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">No restaurant is linked to this account yet.</p>
+        <p className="text-ds-text3">No restaurant is linked to this account yet.</p>
       </DashboardLayout>
     );
   }
 
   const data = query.data;
   return (
-    <DashboardLayout>
-      <div>
-        <h1 className="text-2xl font-bold">Invoices</h1>
-        <p className="text-sm text-muted-foreground">
-          Tax invoices for everything you bought from Yulo, like your platform plan and QR stands.
-        </p>
-      </div>
+    <DashboardLayout subtitle="Tax invoices for everything you bought from Yulo, like your platform plan and QR stands.">
 
       {query.isError ? (
-        <div role="alert" className="rounded-xl border border-brand-maroon/20 bg-[#FCE9E4] p-4 text-sm text-brand-maroon">
-          <p>Could not load your invoices: {query.error?.message}</p>
-          <Button size="sm" variant="outline" className="mt-3" onClick={() => query.refetch()}>
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700">
+          <p className="flex-1">Could not load your invoices: {query.error?.message}</p>
+          <Button size="sm" variant="secondary" onClick={() => query.refetch()}>
             Try again
           </Button>
         </div>
       ) : null}
-      {query.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {query.isLoading ? <p className="text-sm text-ds-text3">Loading…</p> : null}
 
       {data && data.invoices.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-2 p-10 text-center">
-            <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-            <p className="font-semibold">No invoices yet</p>
-            <p className="text-sm text-muted-foreground">When you buy a plan or a QR stand from Yulo, its invoice appears here.</p>
+          <CardContent className="flex flex-col items-center gap-3 p-12 text-center owner:p-12">
+            <span className="grid h-20 w-20 place-items-center rounded-[20px] bg-ds-p50 text-ds-p700 opacity-50" aria-hidden="true">
+              <FileText className="h-9 w-9" />
+            </span>
+            <p className="text-base font-semibold">No invoices yet</p>
+            <p className="text-sm text-ds-text3">When you buy a plan or a QR stand from Yulo, its invoice appears here.</p>
           </CardContent>
         </Card>
       ) : null}
 
       {data?.invoices.length ? (
         <>
-          <ul className="space-y-3" aria-label="Invoices">
+          <ul className="flex flex-col gap-3" aria-label="Invoices">
             {data.invoices.map((inv) => (
               <InvoiceRow key={inv._id} invoice={inv} restaurantId={restaurantId} />
             ))}
           </ul>
           {data.pages > 1 ? (
-            <div className="flex items-center justify-between text-sm">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <div className="flex items-center justify-between text-sm text-ds-text2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Newer
               </Button>
-              <span className="text-muted-foreground">
+              <span className="text-[13px]">
                 Page {data.page} of {data.pages}
               </span>
-              <Button variant="outline" size="sm" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="secondary" size="sm" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)}>
                 Older
               </Button>
             </div>
@@ -128,89 +124,92 @@ function InvoiceRow({ invoice: i, restaurantId }) {
   return (
     <li>
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="font-mono text-sm font-semibold">{i.invoiceNumber}</p>
-                <p className="truncate text-sm text-muted-foreground">
+        <CardContent className="px-6 py-[18px] owner:px-6 owner:py-[18px]">
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="group flex min-w-0 flex-1 items-center gap-4 text-left">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700" aria-hidden="true">
+                <FileText className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-semibold">{i.invoiceNumber}</p>
+                <p className="truncate text-[13px] text-ds-text3">
                   {i.lines.map((l) => l.name).join(", ")} · {dateTime(i.issuedAt)}
                 </p>
               </div>
+              <ChevronDown className={`h-5 w-5 shrink-0 text-ds-text3 transition-transform group-hover:text-ds-text ${open ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
             <div className="flex items-center gap-3">
               {cancelled ? <Badge variant="danger">Cancelled</Badge> : i.payment?.status === "unpaid" ? <Badge variant="warn">Unpaid</Badge> : <Badge variant="ok">Paid</Badge>}
-              <span className="text-base font-bold tabular-nums">{rupees(i.totalPaise)}</span>
+              <span className="text-base font-semibold tabular-nums">{rupees(i.totalPaise)}</span>
               <Button size="sm" variant="outline" onClick={download} disabled={downloading} aria-label={`Download invoice ${i.invoiceNumber}`}>
                 <Download aria-hidden="true" /> {downloading ? "…" : "PDF"}
               </Button>
             </div>
           </div>
           {error ? (
-            <p role="alert" className="mt-2 text-sm text-brand-maroon">
+            <p role="alert" className="mt-2 text-sm text-ds-e700">
               {error}
             </p>
           ) : null}
           {open ? (
-            <div className="mt-4 space-y-3 border-t pt-4 text-sm">
+            <div className="mt-4 space-y-4 border-t border-ds-border pt-4 text-sm">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[480px]">
                   <thead>
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="pb-1 font-medium">Item</th>
-                      <th className="pb-1 font-medium">HSN/SAC</th>
-                      <th className="pb-1 text-right font-medium">Qty</th>
-                      <th className="pb-1 text-right font-medium">Taxable</th>
-                      <th className="pb-1 text-right font-medium">GST</th>
-                      <th className="pb-1 text-right font-medium">Amount</th>
+                    <tr className="text-left text-sm text-ds-text3">
+                      <th className="h-11 rounded-l-[10px] bg-ds-n75 px-3 font-medium">Item</th>
+                      <th className="h-11 bg-ds-n75 px-3 font-medium">HSN/SAC</th>
+                      <th className="h-11 bg-ds-n75 px-3 text-right font-medium">Qty</th>
+                      <th className="h-11 bg-ds-n75 px-3 text-right font-medium">Taxable</th>
+                      <th className="h-11 bg-ds-n75 px-3 text-right font-medium">GST</th>
+                      <th className="h-11 rounded-r-[10px] bg-ds-n75 px-3 text-right font-medium">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     {i.lines.map((l, idx) => (
-                      <tr key={idx} className="border-t align-top">
-                        <td className="py-1.5">
+                      <tr key={idx} className="border-b border-ds-border-card align-top text-ds-text2 last:border-0">
+                        <td className="px-3 py-3 font-medium text-ds-text">
                           {l.name}
-                          {l.description ? <div className="text-xs text-muted-foreground">{l.description}</div> : null}
+                          {l.description ? <div className="text-xs font-normal text-ds-text3">{l.description}</div> : null}
                         </td>
-                        <td className="py-1.5">{l.hsnSac || "—"}</td>
-                        <td className="py-1.5 text-right tabular-nums">
+                        <td className="px-3 py-3">{l.hsnSac || "—"}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">
                           {l.quantity} {l.unit}
                         </td>
-                        <td className="py-1.5 text-right tabular-nums">{rupees(l.taxablePaise)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{l.gstPercent}%</td>
-                        <td className="py-1.5 text-right tabular-nums">{rupees(l.totalPaise)}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">{rupees(l.taxablePaise)}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">{l.gstPercent}%</td>
+                        <td className="px-3 py-3 text-right font-semibold tabular-nums text-ds-text">{rupees(l.totalPaise)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <dl className="ml-auto grid max-w-xs grid-cols-2 gap-y-0.5">
-                <dt className="text-muted-foreground">Taxable amount</dt>
+              <dl className="ml-auto grid max-w-xs grid-cols-2 gap-y-1.5 text-[15px]">
+                <dt className="text-ds-text2">Taxable amount</dt>
                 <dd className="text-right tabular-nums">{rupees(i.taxablePaise)}</dd>
                 {i.discountPaise ? (
                   <>
-                    <dt className="text-muted-foreground">Discount (included)</dt>
+                    <dt className="text-ds-text2">Discount (included)</dt>
                     <dd className="text-right tabular-nums">{rupees(i.discountPaise)}</dd>
                   </>
                 ) : null}
                 {i.intraState ? (
                   <>
-                    <dt className="text-muted-foreground">CGST</dt>
+                    <dt className="text-ds-text2">CGST</dt>
                     <dd className="text-right tabular-nums">{rupees(i.cgstPaise)}</dd>
-                    <dt className="text-muted-foreground">SGST</dt>
+                    <dt className="text-ds-text2">SGST</dt>
                     <dd className="text-right tabular-nums">{rupees(i.sgstPaise)}</dd>
                   </>
                 ) : (
                   <>
-                    <dt className="text-muted-foreground">IGST</dt>
+                    <dt className="text-ds-text2">IGST</dt>
                     <dd className="text-right tabular-nums">{rupees(i.igstPaise)}</dd>
                   </>
                 )}
-                <dt className="font-semibold">Total</dt>
-                <dd className="text-right font-semibold tabular-nums">{rupees(i.totalPaise)}</dd>
+                <dt className="mt-1 border-t border-ds-border pt-3 font-semibold">Total</dt>
+                <dd className="mt-1 border-t border-ds-border pt-3 text-right text-xl font-bold tabular-nums">{rupees(i.totalPaise)}</dd>
               </dl>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-ds-text3">
                 Sold by {i.supplier.legalName}
                 {i.supplier.gstin ? ` · GSTIN ${i.supplier.gstin}` : ""}
                 {i.buyer.gstin ? ` · Your GSTIN ${i.buyer.gstin}` : ""}

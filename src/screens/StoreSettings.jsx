@@ -30,7 +30,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronRight, ImagePlus, ImageUp, Landmark, LocateFixed, Lock, MapPin, MapPinOff, X } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, ImageUp, LocateFixed, Lock, MapPin, MapPinOff, X } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import {
@@ -50,15 +50,18 @@ import { catalogApi } from "@/api/catalog.api";
 import DashboardLayout from "@/components/DashboardLayout";
 import ApprovalNotice from "@/components/ApprovalNotice";
 import ComplianceDocuments from "@/components/ComplianceDocuments";
+import StoreAccountSections from "@/components/StoreAccountSections";
 import LocationPicker from "@/components/LocationPicker";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { approvalCopy } from "@/lib/approval";
 import { hhmmToTime, timeToHhmm } from "@/lib/hours";
 import { useObjectUrl } from "@/lib/useObjectUrl";
 import {
@@ -143,22 +146,22 @@ function inputAttrs(field) {
 // than from a sentence hardcoded here that can drift away from it.
 function Field({ label, htmlFor, error, required, help, children }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-xs uppercase tracking-wide text-brand-red">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={htmlFor} className="flex items-baseline gap-1 text-sm font-medium text-ds-text">
         {label}
         {required && (
-          <span aria-hidden="true" className="ml-0.5 text-brand-maroon">
+          <span aria-hidden="true" className="text-ds-e500">
             *
           </span>
         )}
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-[11px] text-brand-maroon">
+        <p role="alert" className="text-xs text-ds-e700">
           {error}
         </p>
       ) : help ? (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">{help}</p>
+        <p className="text-xs leading-[1.4] text-ds-text3">{help}</p>
       ) : null}
     </div>
   );
@@ -166,15 +169,11 @@ function Field({ label, htmlFor, error, required, help, children }) {
 
 function LockedField({ label, value }) {
   return (
-    <div className="space-y-1.5">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "flex h-9 items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-sm",
-          value ? "font-medium text-gray-600" : "text-gray-400",
-        )}
-      >
-        {value || "—"}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <p className="text-sm font-medium text-ds-text">{label}</p>
+      <p className="relative flex h-11 items-center rounded-full border border-ds-border bg-ds-n75 pl-4 pr-10 text-sm text-ds-text3">
+        <span className="truncate">{value || "—"}</span>
+        <Lock aria-hidden="true" className="absolute right-4 h-4 w-4 text-ds-text3" />
       </p>
     </div>
   );
@@ -182,10 +181,23 @@ function LockedField({ label, value }) {
 
 function LockBadge() {
   return (
-    <span className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-      <Lock className="h-2.5 w-2.5" />
+    <Badge variant="muted">
+      <Lock className="h-3.5 w-3.5" />
       Locked
-    </span>
+    </Badge>
+  );
+}
+
+// The redesign's `.ss-card`: a 24 px card with a 20 px title and an optional badge on the right.
+function SectionCard({ title, right, children, className }) {
+  return (
+    <Card className={cn("flex flex-col gap-5 p-6", className)}>
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </Card>
   );
 }
 
@@ -231,33 +243,33 @@ function MapPlacement({ restaurant, restaurantId }) {
   return (
     <div
       className={cn(
-        "rounded-lg border px-3 py-3",
-        placed ? "border-brand-line bg-muted/30" : "border-destructive/30 bg-destructive/5",
+        "flex flex-col gap-3 rounded-2xl p-4",
+        placed ? "bg-ds-n75" : "bg-ds-e100",
       )}
     >
-      <div className="mb-2 flex items-start gap-2">
+      <div className="flex items-start gap-3">
         {placed ? (
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange" />
+          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-ds-text2" />
         ) : (
-          <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <MapPinOff className="mt-0.5 h-5 w-5 shrink-0 text-ds-e700" />
         )}
-        <p className={cn("text-[11px] leading-relaxed", placed ? "text-muted-foreground" : "text-destructive")}>
+        <p className={cn("text-[13px] leading-relaxed", placed ? "text-ds-text2" : "text-ds-e700")}>
           {placed ? (
             <>
-              <span className="font-semibold text-foreground">You are on the map.</span> Customers
+              <span className="block text-sm font-bold text-ds-text">You are on the map.</span> Customers
               within {DISCOVERY_RADIUS_KM} km of this pin see your restaurant, closest first. Your
               delivery radius (under Delivery) decides how far you actually deliver.
             </>
           ) : (
             <>
-              <span className="font-semibold">Not placed on the map yet.</span> Customers cannot
+              <span className="block text-sm font-bold">Not placed on the map yet.</span> Customers cannot
               find you until you place the pin below and save it.
             </>
           )}
         </p>
       </div>
       <LocationPicker value={pin} onChange={setPin} address={restaurant?.address ?? {}} />
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" onClick={savePin} disabled={!moved || setLocation.isPending}>
           {setLocation.isPending ? "Saving…" : "Save this location"}
         </Button>
@@ -267,11 +279,11 @@ function MapPlacement({ restaurant, restaurantId }) {
           </Button>
         ) : null}
         {message ? (
-          <span className={cn("text-[11px]", message.tone === "error" ? "text-destructive" : "text-emerald-700")}>
+          <span className={cn("text-xs", message.tone === "error" ? "text-ds-e700" : "text-ds-s700")}>
             {message.text}
           </span>
         ) : moved ? (
-          <span className="text-[11px] text-brand-orange">Pin moved — save to apply it.</span>
+          <span className="text-xs text-ds-p700">Pin moved — save to apply it.</span>
         ) : null}
       </div>
     </div>
@@ -288,7 +300,7 @@ const VEG_CHOICES = [
 
 function VegChoice({ value, onChange, disabled, invalid }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-2", invalid && "rounded-lg ring-1 ring-destructive")}>
+    <div className={cn("grid grid-cols-2 gap-2", invalid && "rounded-2xl ring-1 ring-ds-e500")}>
       {VEG_CHOICES.map((c) => (
         <button
           key={String(c.value)}
@@ -297,24 +309,24 @@ function VegChoice({ value, onChange, disabled, invalid }) {
           aria-pressed={value === c.value}
           onClick={() => onChange(c.value)}
           className={cn(
-            "rounded-lg border px-3 py-2.5 text-left transition disabled:opacity-60",
+            "rounded-2xl border px-4 py-3 text-left transition-colors disabled:opacity-60",
             value === c.value
-              ? "border-brand-green bg-[#E8F5EC] text-brand-green"
-              : "border-input bg-background hover:bg-muted/40",
+              ? "border-ds-s500 bg-ds-s100 text-ds-s700"
+              : "border-ds-border bg-ds-n0 text-ds-text hover:bg-ds-n25",
           )}
         >
           <span className="flex items-center gap-2 text-sm font-semibold">
             <span
               className={cn(
                 "inline-flex h-4 w-4 items-center justify-center rounded-sm border",
-                c.value ? "border-green-600" : "border-brand-maroon",
+                c.value ? "border-ds-s500" : "border-ds-e500",
               )}
             >
-              <span className={cn("h-2 w-2 rounded-full", c.value ? "bg-green-600" : "bg-brand-maroon")} />
+              <span className={cn("h-2 w-2 rounded-full", c.value ? "bg-ds-s500" : "bg-ds-e500")} />
             </span>
             {c.label}
           </span>
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">{c.hint}</span>
+          <span className="mt-0.5 block text-xs text-ds-text2">{c.hint}</span>
         </button>
       ))}
     </div>
@@ -347,7 +359,7 @@ function VegSetting({ restaurant, restaurantId, onSaved }) {
     <div className="space-y-1.5">
       <VegChoice value={value} onChange={change} disabled={busy} />
       {message ? (
-        <p className={cn("text-[11px]", message.tone === "error" ? "text-destructive" : "text-emerald-700")}>
+        <p className={cn("text-xs", message.tone === "error" ? "text-ds-e700" : "text-ds-s700")}>
           {message.text}
         </p>
       ) : null}
@@ -383,17 +395,17 @@ function SelectField({ field, value, onChange, invalid }) {
         aria-expanded={open}
         aria-invalid={invalid}
         className={cn(
-          "flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring",
-          invalid && "border-brand-maroon",
+          "flex h-11 w-full items-center justify-between rounded-full border border-ds-border bg-ds-n25 px-4 text-sm text-ds-text transition-colors hover:border-ds-n500 focus:outline-none focus-visible:border-ds-p500 focus-visible:ring-1 focus-visible:ring-ds-p500",
+          invalid && "border-ds-e500",
         )}
       >
-        <span className={cn("font-medium uppercase tracking-wide", !value && "text-muted-foreground")}>
+        <span className={cn("truncate", !value && "text-ds-text3")}>
           {display}
         </span>
-        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-ds-text2 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div role="listbox" className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-brand-cream/70 bg-white shadow-lg">
+        <div role="listbox" className="absolute z-20 mt-1 w-full overflow-hidden rounded-2xl border border-ds-border-card bg-ds-card py-1 shadow-e3">
           {(field.options ?? []).map((option) => (
             <button
               key={option}
@@ -402,8 +414,8 @@ function SelectField({ field, value, onChange, invalid }) {
               aria-selected={value === option}
               onClick={() => { onChange(option); setOpen(false); }}
               className={cn(
-                "flex w-full items-center px-4 py-2.5 text-sm hover:bg-brand-cream/30",
-                value === option && "font-semibold text-brand-orange",
+                "flex w-full items-center px-4 py-2.5 text-sm text-ds-text hover:bg-ds-p50",
+                value === option && "font-semibold text-ds-p700",
               )}
             >
               {option}
@@ -435,7 +447,7 @@ function PartnerNamesEditor({ field, value, onChange, invalid }) {
     onChange(next.map((n) => n.trim()).filter(Boolean));
   };
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       {rows.map((name, i) => (
         <div key={i} className="flex items-center gap-2">
           <Input
@@ -451,7 +463,7 @@ function PartnerNamesEditor({ field, value, onChange, invalid }) {
             <button
               type="button"
               onClick={() => update(rows.filter((_, j) => j !== i))}
-              className="rounded-md p-2 text-muted-foreground hover:bg-gray-100"
+              className="rounded-full p-2 text-ds-text2 hover:bg-ds-n75"
               aria-label={`Remove partner ${i + 1}`}
             >
               <X className="h-4 w-4" />
@@ -463,12 +475,12 @@ function PartnerNamesEditor({ field, value, onChange, invalid }) {
         <button
           type="button"
           onClick={() => update([...rows, ""])}
-          className="text-sm font-semibold text-brand-orange hover:underline"
+          className="self-start text-sm font-semibold text-ds-p700 hover:underline"
         >
           + Add partner
         </button>
       ) : (
-        <p className="text-xs text-muted-foreground">Up to {max} partners.</p>
+        <p className="text-xs text-ds-text3">Up to {max} partners.</p>
       )}
     </div>
   );
@@ -513,14 +525,14 @@ function CuisineEditor({ field, value, onChange }) {
           {value.map((cuisine) => (
             <span
               key={cuisine}
-              className="flex items-center gap-1 rounded-full bg-brand-cream/50 px-2.5 py-1 text-xs font-medium text-brand-red"
+              className="flex items-center gap-1 rounded-full bg-ds-p50 px-3 py-1 text-[13px] font-medium text-ds-p700"
             >
               {cuisine}
               <button
                 type="button"
                 onClick={() => onChange(value.filter((c) => c !== cuisine))}
                 aria-label={`Remove ${cuisine}`}
-                className="text-brand-red/60 hover:text-brand-red"
+                className="text-ds-p700/60 hover:text-ds-p700"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -573,14 +585,19 @@ function BrandImagePicker({ field, limits, file, currentUrl, onPick, onError, fi
   }
 
   return (
-    <div>
-      <Label className="text-xs uppercase tracking-wide text-brand-red">{field.label}</Label>
-      <label className="mt-1.5 flex h-24 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-[#E2DFDE] bg-[#FCFAF7] text-muted-foreground hover:border-brand-orange/50">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label className="text-sm font-medium text-ds-text">{field.label}</Label>
+      <label
+        className={cn(
+          "flex h-[150px] cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl border bg-ds-n25 px-4 text-center text-ds-text2 transition-colors hover:border-ds-n500 hover:bg-ds-n75",
+          src ? "border-solid border-ds-border" : "border-dashed border-ds-n200",
+        )}
+      >
         {src ? (
           <img src={src} alt={`${field.label} preview`} className={cn("h-full w-full", fit)} />
         ) : (
           <>
-            <Icon className="h-5 w-5" />
+            <Icon className="h-6 w-6" />
             <span className="text-xs">{field.hint}</span>
           </>
         )}
@@ -592,12 +609,12 @@ function BrandImagePicker({ field, limits, file, currentUrl, onPick, onError, fi
         />
       </label>
       {file ? (
-        <p className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-2 text-xs text-ds-text3">
           <span className="truncate">{file.name} — uploads on save</span>
           <button
             type="button"
             onClick={() => onPick(null)}
-            className="shrink-0 text-brand-maroon hover:underline"
+            className="shrink-0 font-medium text-ds-e700 hover:underline"
           >
             Remove
           </button>
@@ -657,7 +674,8 @@ function seedForm({ restaurant, hours, delivery, spec, hoursConfig }) {
 }
 
 export default function StoreSettings() {
-  const { restaurantId, fetchRestaurants, updateRestaurant, user } = useOwnerAuth();
+  const { restaurantId, restaurant: ownerRestaurant, fetchRestaurants, updateRestaurant, user, isApproved, approvalStatus } = useOwnerAuth();
+  const approval = approvalCopy(approvalStatus);
   const {
     data: requirements,
     isLoading: reqLoading,
@@ -1025,7 +1043,7 @@ export default function StoreSettings() {
   if (reqError) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">
+        <p className="text-ds-text2">
           Failed to load the store settings form. Refresh the page to try again.
         </p>
       </DashboardLayout>
@@ -1034,7 +1052,7 @@ export default function StoreSettings() {
   if (reqLoading || !requirements) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Loading store settings…</p>
+        <p className="text-ds-text2">Loading store settings…</p>
       </DashboardLayout>
     );
   }
@@ -1051,8 +1069,8 @@ export default function StoreSettings() {
           <ApprovalNotice className="mb-5" />
           <Card className="w-full">
             <CardHeader className="pb-4">
-              <h2 className="text-lg font-bold">Add Your Restaurant</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px]">Add Your Restaurant</h2>
+              <p className="text-sm text-ds-text2">
                 This is step one. Submitting these details sends your restaurant to the
                 Yulo admin team for review — the rest of the portal (staff, menu, QR
                 codes, offers, orders) unlocks only once they approve it.
@@ -1107,18 +1125,18 @@ export default function StoreSettings() {
                     invalid={createSubmitted && !newPin}
                   />
                 </Field>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-ds-text3">
                   Your restaurant goes to the Yulo admin team for review the moment you
                   submit — you can keep editing these details while you wait.
-                  {draftNote ? <span className="ml-1 text-emerald-700">· {draftNote}</span> : null}
+                  {draftNote ? <span className="ml-1 text-ds-s700">· {draftNote}</span> : null}
                 </p>
                 {createError && (
-                  <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{createError}</p>
+                  <p className="rounded-2xl bg-ds-e100 px-4 py-2.5 text-sm text-ds-e700">{createError}</p>
                 )}
                 <Button
                   type="submit"
                   disabled={creating}
-                  className="w-full bg-brand-gradient text-white hover:brightness-105"
+                  className="w-full"
                 >
                   {creating ? "Submitting…" : "Submit for review"}
                 </Button>
@@ -1133,14 +1151,14 @@ export default function StoreSettings() {
   if (isError) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Failed to load store settings.</p>
+        <p className="text-ds-text2">Failed to load store settings.</p>
       </DashboardLayout>
     );
   }
   if (isLoading || !form) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Loading store settings…</p>
+        <p className="text-ds-text2">Loading store settings…</p>
       </DashboardLayout>
     );
   }
@@ -1183,7 +1201,10 @@ export default function StoreSettings() {
       onChange={onInput(field)}
       onBlur={() => setTouched((t) => ({ ...t, [field.path]: true }))}
       aria-invalid={!!errorFor(field.path)}
-      className={cn(field.transform === "uppercase" && "uppercase tracking-widest")}
+      className={cn(
+        "aria-[invalid=true]:border-ds-e500 owner:aria-[invalid=true]:border-ds-e500",
+        field.transform === "uppercase" && "uppercase tracking-widest",
+      )}
     />
     );
 
@@ -1205,7 +1226,9 @@ export default function StoreSettings() {
   const fieldShown = (field) => !field.showWhen || getByPath(form, field.showWhen.path) === field.showWhen.equals;
   const renderSection = (name, { locked = false } = {}) =>
     spec.section(name).filter(fieldShown).map((field) => (
-      <div key={field.path} className={cn(field.wide && "sm:col-span-2")}>
+      // The redesign lays these out three (or more) across; only a list editor (partner
+      // names) needs a whole row of its own.
+      <div key={field.path} className={cn("min-w-0", field.type === "tags" && "col-span-full")}>
         {fieldLocked(field, locked) ? (
           <LockedField
             label={field.label}
@@ -1247,142 +1270,139 @@ export default function StoreSettings() {
 
   const brandLimits = requirements.brandImage;
 
+  const imageError = (text) => setStatus(text ? { tone: "error", text } : null);
+
   return (
     <DashboardLayout>
-      <div className="pb-20">
-        <div className="mb-5">
-          <h1 className="text-2xl font-bold">Store Settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your restaurant profile, hours, delivery, and compliance details.
-            Fields marked <span className="font-semibold text-brand-maroon">*</span> are
-            required — changes can&apos;t be saved until each one holds a valid value.
-          </p>
-        </div>
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
+        <p className="text-sm text-ds-text2">
+          Manage your restaurant profile, hours, delivery, and compliance details.
+          Fields marked <span className="font-semibold text-ds-e500">*</span> are
+          required — changes can&apos;t be saved until each one holds a valid value.
+        </p>
 
         {/* Locked states explain themselves here; an approved one confirms itself. */}
-        <ApprovalNotice className="mb-5" />
+        {isApproved ? (
+          <div className="flex items-center gap-2.5 rounded-2xl bg-ds-s100 px-5 py-3.5 text-sm font-medium text-ds-s700">
+            <Check className="h-[18px] w-[18px] shrink-0" />
+            <span>{approval.title}</span>
+            <span className="ml-auto text-[13px]">{approval.badge}</span>
+          </div>
+        ) : (
+          <ApprovalNotice />
+        )}
 
-        {/* Restaurant info + brand assets */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.7fr_1fr]">
-          <Card>
-            <CardHeader className="pb-4">
-              <h2 className="text-base font-bold">Restaurant Information</h2>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field {...bind("name")}>{renderInput(profile("name"))}</Field>
-              <Field {...bind("cuisineTypes")}>
-                <CuisineEditor
-                  field={profile("cuisineTypes")}
-                  value={form.cuisineTypes}
-                  onChange={(cuisineTypes) => setField("cuisineTypes", cuisineTypes)}
-                />
-              </Field>
-              <Field {...bind("email")}>{renderInput(profile("email"))}</Field>
-              <Field {...bind("phone")}>{renderInput(profile("phone"))}</Field>
-              <Field {...bind("establishedYear")}>{renderInput(profile("establishedYear"))}</Field>
-              <div className="sm:col-span-2">
-                <Field {...bind("description")}>{renderInput(profile("description"))}</Field>
-              </div>
-              <div className="sm:col-span-2">
-                <Field {...bind("address.street")}>{renderInput(profile("address.street"))}</Field>
-              </div>
-              <Field {...bind("address.city")}>{renderInput(profile("address.city"))}</Field>
-              <div className="grid grid-cols-2 gap-4">
-                <Field {...bind("address.state")}>{renderInput(profile("address.state"))}</Field>
-                <Field {...bind("address.pincode")}>{renderInput(profile("address.pincode"))}</Field>
-              </div>
-              <p className="text-[11px] text-muted-foreground sm:col-span-2">
-                Changing the address re-places your restaurant on the map, so customers
-                searching nearby find you at the new location. A pin saved with "Use my
-                current location" stays until the address itself changes.
-              </p>
-              <div className="sm:col-span-2">
-                <MapPlacement restaurant={serverSettings} restaurantId={restaurantId} />
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="Food served">
-                  <VegSetting
-                    restaurant={serverSettings}
-                    restaurantId={restaurantId}
-                    onSaved={(saved) => saved && updateRestaurant(saved)}
-                  />
-                </Field>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-4">
-              <h2 className="text-base font-bold">Brand Assets</h2>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <BrandImagePicker
-                field={profile("logo")}
-                limits={brandLimits}
-                icon={ImageUp}
-                fit="object-contain"
-                file={logoFile}
-                currentUrl={serverSettings?.logo}
-                onPick={setLogoFile}
-                onError={(text) => setStatus(text ? { tone: "error", text } : null)}
+        {/* Restaurant info + address */}
+        <SectionCard title="Restaurant information">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field {...bind("name")}>{renderInput(profile("name"))}</Field>
+            <Field {...bind("cuisineTypes")}>
+              <CuisineEditor
+                field={profile("cuisineTypes")}
+                value={form.cuisineTypes}
+                onChange={(cuisineTypes) => setField("cuisineTypes", cuisineTypes)}
               />
-              <BrandImagePicker
-                field={profile("bannerImage")}
-                limits={brandLimits}
-                icon={ImagePlus}
-                fit="object-cover"
-                file={bannerFile}
-                currentUrl={serverSettings?.bannerImage}
-                onPick={setBannerFile}
-                onError={(text) => setStatus(text ? { tone: "error", text } : null)}
-              />
-            </CardContent>
-          </Card>
-        </div>
+            </Field>
+            <Field {...bind("establishedYear")}>{renderInput(profile("establishedYear"))}</Field>
+            <Field {...bind("email")}>{renderInput(profile("email"))}</Field>
+            <Field {...bind("phone")}>{renderInput(profile("phone"))}</Field>
+          </div>
+          <Field {...bind("description")}>{renderInput(profile("description"))}</Field>
+          <Field label="Food served">
+            <VegSetting
+              restaurant={serverSettings}
+              restaurantId={restaurantId}
+              onSaved={(saved) => saved && updateRestaurant(saved)}
+            />
+          </Field>
 
-        {/* Opening hours */}
-        <Card className="mt-5">
-          <CardHeader className="pb-4">
-            <h2 className="text-base font-bold">Opening Hours</h2>
-            {errorFor("hours") ? (
-              <p role="alert" className="text-[11px] text-brand-maroon">
-                {errorFor("hours")}
-              </p>
-            ) : null}
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="hidden grid-cols-[1.2fr_1fr_1fr_1fr] border-b border-brand-cream/60 px-6 py-3 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
+          <div className="h-px bg-ds-border" />
+          <h3 className="text-base font-semibold text-ds-text">Address</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+            <Field {...bind("address.street")}>{renderInput(profile("address.street"))}</Field>
+            <Field {...bind("address.city")}>{renderInput(profile("address.city"))}</Field>
+            <Field {...bind("address.state")}>{renderInput(profile("address.state"))}</Field>
+            <Field {...bind("address.pincode")}>{renderInput(profile("address.pincode"))}</Field>
+          </div>
+          <p className="text-xs leading-[1.4] text-ds-text3">
+            Changing the address re-places your restaurant on the map, so customers
+            searching nearby find you at the new location. A pin saved with "Use my
+            current location" stays until the address itself changes.
+          </p>
+          <MapPlacement restaurant={serverSettings} restaurantId={restaurantId} />
+        </SectionCard>
+
+        {/* Brand assets */}
+        <SectionCard title="Brand assets">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <BrandImagePicker
+              field={profile("logo")}
+              limits={brandLimits}
+              icon={ImageUp}
+              fit="object-contain"
+              file={logoFile}
+              currentUrl={serverSettings?.logo}
+              onPick={setLogoFile}
+              onError={imageError}
+            />
+            <BrandImagePicker
+              field={profile("bannerImage")}
+              limits={brandLimits}
+              icon={ImagePlus}
+              fit="object-cover"
+              file={bannerFile}
+              currentUrl={serverSettings?.bannerImage}
+              onPick={setBannerFile}
+              onError={imageError}
+            />
+          </div>
+        </SectionCard>
+
+        {/* Opening hours: day pills switch a day open or closed; each open day keeps its own times. */}
+        <SectionCard title="Opening hours">
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium text-ds-text">Open days</p>
+            <div role="group" aria-label="Open days" className="flex flex-wrap gap-2">
+              {form.hours.map((h) => (
+                <button
+                  key={h.day}
+                  type="button"
+                  aria-pressed={h.isOpen}
+                  aria-label={`${h.day} open`}
+                  onClick={() => setHour(h.day, { isOpen: !h.isOpen })}
+                  className={cn(
+                    "h-10 min-w-[56px] rounded-full border px-3.5 text-sm capitalize transition-colors",
+                    h.isOpen
+                      ? "border-ds-n900 bg-ds-n900 text-ds-n0"
+                      : "border-ds-border bg-ds-n0 text-ds-text2 hover:bg-ds-n75 hover:text-ds-text",
+                  )}
+                >
+                  {h.day.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <div className="hidden grid-cols-[1fr_160px_160px] gap-4 pb-1.5 text-sm font-medium text-ds-text sm:grid">
               <span>Day</span>
-              <span>Status</span>
-              <span>Opening Time</span>
-              <span>Closing Time</span>
+              <span>Opening time</span>
+              <span>Closing time</span>
             </div>
             {form.hours.map((h) => (
               <div
                 key={h.day}
-                className={cn(
-                  "flex flex-col gap-2 border-b border-brand-cream/40 px-4 py-3 last:border-0 sm:grid sm:grid-cols-[1.2fr_1fr_1fr_1fr] sm:items-center sm:px-6",
-                  !h.isOpen && "opacity-60",
-                )}
+                className="grid grid-cols-2 items-center gap-x-4 gap-y-2 border-b border-ds-border-card py-2.5 last:border-0 sm:grid-cols-[1fr_160px_160px]"
               >
-                <span className="text-sm font-medium capitalize">{h.day}</span>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={h.isOpen}
-                    onCheckedChange={(isOpen) => setHour(h.day, { isOpen })}
-                    aria-label={`${h.day} open`}
-                  />
-                  <span className={h.isOpen ? "text-brand-green" : "text-muted-foreground"}>
-                    {h.isOpen ? "Open" : "Closed"}
-                  </span>
-                </label>
+                <span className="col-span-2 flex items-center gap-2 text-sm font-medium capitalize text-ds-text sm:col-span-1">
+                  {h.day}
+                  {!h.isOpen ? <Badge variant="muted">Closed</Badge> : null}
+                </span>
                 <Input
                   type="time"
                   value={h.open}
                   disabled={!h.isOpen}
                   onChange={(e) => setHour(h.day, { open: e.target.value })}
                   aria-label={`${h.day} opening time`}
-                  className="h-8 w-full sm:w-32"
                 />
                 <Input
                   type="time"
@@ -1390,19 +1410,20 @@ export default function StoreSettings() {
                   disabled={!h.isOpen}
                   onChange={(e) => setHour(h.day, { close: e.target.value })}
                   aria-label={`${h.day} closing time`}
-                  className="h-8 w-full sm:w-32"
                 />
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+          {errorFor("hours") ? (
+            <p role="alert" className="text-xs text-ds-e700">
+              {errorFor("hours")}
+            </p>
+          ) : null}
+        </SectionCard>
 
         {/* Delivery logistics */}
-        <Card className="mt-5">
-          <CardHeader className="pb-4">
-            <h2 className="text-base font-bold">Delivery Logistics</h2>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <SectionCard title="Delivery logistics">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {spec.section("delivery").map((field) => (
               <Field
                 key={field.path}
@@ -1415,133 +1436,117 @@ export default function StoreSettings() {
                 {renderInput(field)}
               </Field>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
 
-        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Business Details */}
-          <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-4">
-              <h2 className="text-base font-bold">Business Details</h2>
-              {businessLocked && <LockBadge />}
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {renderSection("business", { locked: businessLocked })}
-              {!businessLocked && (
-                <p className="text-[11px] text-muted-foreground sm:col-span-2">
-                  Required. These name the legal entity your store trades as, and admin
-                  reviews your application against them. Once saved they can only be
-                  changed by platform support.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+        {/* Business details */}
+        <SectionCard title="Business details" right={businessLocked ? <LockBadge /> : null}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {renderSection("business", { locked: businessLocked })}
+          </div>
+          {!businessLocked && (
+            <p className="text-xs leading-[1.4] text-ds-text3">
+              Required. These name the legal entity your store trades as, and admin
+              reviews your application against them. Once saved they can only be
+              changed by platform support.
+            </p>
+          )}
+        </SectionCard>
 
-          {/* Licenses & Tax */}
-          <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-4">
-              <h2 className="text-base font-bold">Licenses &amp; Tax</h2>
-              {licensesLocked && <LockBadge />}
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {spec.section("tax").map((field) => (
-                <div
-                  key={field.path}
-                  className="flex items-start justify-between gap-4 rounded-lg border border-brand-cream/80 bg-brand-page px-4 py-3 sm:col-span-2"
+        {/* Licences & tax */}
+        <SectionCard title="Licences & tax" right={licensesLocked ? <LockBadge /> : null}>
+          {spec.section("tax").map((field) => (
+            <div
+              key={field.path}
+              className="flex items-center justify-between gap-4 rounded-2xl border border-ds-border p-4"
+            >
+              <div>
+                <Label htmlFor={inputId(field.path)} className="block text-sm font-semibold text-ds-text">
+                  {field.label}
+                </Label>
+                <p className="mt-0.5 text-[13px] text-ds-text2">{field.help}</p>
+                <p
+                  className={cn(
+                    "mt-1.5 text-xs font-medium",
+                    form.gstRegistered ? "text-ds-s700" : "text-ds-text3",
+                  )}
                 >
-                  <div>
-                    <Label htmlFor={inputId(field.path)} className="text-sm font-semibold">
-                      {field.label}
-                    </Label>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{field.help}</p>
-                    <p
-                      className={cn(
-                        "mt-1.5 text-xs font-medium",
-                        form.gstRegistered ? "text-brand-green" : "text-muted-foreground",
-                      )}
-                    >
-                      {form.gstRegistered
-                        ? "Food GST is charged on your orders."
-                        : "No food GST is charged on your orders."}
-                    </p>
-                  </div>
-                  <Switch
-                    id={inputId(field.path)}
-                    checked={!!form.gstRegistered}
-                    onCheckedChange={(on) => setField(field.path, on)}
-                    aria-label={field.label}
-                  />
-                </div>
-              ))}
-              {renderSection("licenses", { locked: licensesLocked })}
-              {!licensesLocked && (
-                <p className="text-[11px] text-muted-foreground sm:col-span-2">
-                  These identify the legal entity behind your store. Once saved they can
-                  only be changed by platform support.
+                  {form.gstRegistered
+                    ? "Food GST is charged on your orders."
+                    : "No food GST is charged on your orders."}
                 </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </div>
+              <Switch
+                id={inputId(field.path)}
+                checked={!!form.gstRegistered}
+                onCheckedChange={(on) => setField(field.path, on)}
+                aria-label={field.label}
+              />
+            </div>
+          ))}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {renderSection("licenses", { locked: licensesLocked })}
+          </div>
+          {!licensesLocked && (
+            <p className="text-xs leading-[1.4] text-ds-text3">
+              These identify the legal entity behind your store. Once saved they can
+              only be changed by platform support.
+            </p>
+          )}
+        </SectionCard>
 
         {spec.section("billing").length > 0 ? (
-          <Card className="mt-5">
-            <CardHeader className="pb-4">
-              <h2 className="text-base font-bold">Dine-in Billing</h2>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">{renderSection("billing")}</CardContent>
-          </Card>
+          <SectionCard title="Dine-in billing">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{renderSection("billing")}</div>
+          </SectionCard>
         ) : null}
 
-        {/* The payout bank account has its own page — it isn't part of this form's save. */}
-        <Link
-          to="/payments/settings"
-          className="mt-5 flex items-center gap-3 rounded-xl border border-brand-cream bg-white px-5 py-4 transition-colors hover:bg-brand-page"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange/10 text-brand-orange">
-            <Landmark className="h-5 w-5" />
-          </span>
-          <span className="flex-1">
-            <span className="block text-sm font-bold">Bank &amp; payout settings</span>
-            <span className="block text-xs text-muted-foreground">
-              The account your weekly payouts are sent to, and your payout schedule.
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-        </Link>
-
         {/* The scans behind the numbers above — uploaded individually, reviewed individually. */}
-        <ComplianceDocuments restaurantId={restaurantId} className="mt-5" />
-      </div>
+        <ComplianceDocuments restaurantId={restaurantId} />
 
-      {/* Sticky action bar */}
-      <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t border-brand-cream/60 bg-[#FAFAF8]/95 px-4 py-3.5 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-7 lg:px-7">
-        <span
+        {/* Payout account, Plan & billing, Personal details and Account — each saves on its own,
+            none of them is part of this form's save bar. */}
+        <StoreAccountSections
+          restaurantId={restaurantId}
+          isApproved={isApproved}
+          user={user}
+          restaurantName={ownerRestaurant?.name}
+        />
+
+        {/* Sticky action bar */}
+        <div
           className={cn(
-            "text-sm",
-            status?.tone === "error" && "text-brand-maroon",
-            status?.tone === "ok" && "text-brand-green",
-            !status && dirty && "text-brand-orange",
-            !status && !dirty && "text-muted-foreground",
+            "sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-[20px] border border-ds-border-card bg-ds-n0 px-5 py-3.5 shadow-e3",
           )}
         >
-          {status ? status.text : dirty ? `● You have unsaved changes${draftNote ? ` · ${draftNote.toLowerCase()}` : ""}` : "All changes saved"}
-        </span>
-        <div className="flex gap-3">
-          <Button type="button" variant="outline" onClick={discard} disabled={!dirty || saving}>
-            Discard Changes
-          </Button>
-          {/* Left enabled while the form is invalid on purpose: a disabled button explains
-              nothing, and the point of the required-field rule is that pressing Save is
-              what tells the owner which details are still missing. */}
-          <Button
-            type="button"
-            onClick={save}
-            disabled={!dirty || saving}
-            className="bg-brand-gradient px-6 text-white hover:brightness-105"
+          <span
+            className={cn(
+              "inline-flex flex-1 items-center gap-2 text-sm",
+              status?.tone === "error" && "text-ds-e700",
+              status?.tone === "ok" && "text-ds-s700",
+              !status && dirty && "font-medium text-ds-text",
+              !status && !dirty && "text-ds-s700",
+            )}
           >
-            {saving ? "Saving…" : "Save Changes"}
-          </Button>
+            {!status && dirty ? (
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-ds-w500" />
+            ) : !status || status.tone === "ok" ? (
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+            ) : null}
+            {status ? status.text : dirty ? `You have unsaved changes${draftNote ? ` · ${draftNote.toLowerCase()}` : ""}` : "All changes saved"}
+          </span>
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" onClick={discard} disabled={!dirty || saving}>
+              Discard changes
+            </Button>
+            {/* Left enabled while the form is invalid on purpose: a disabled button explains
+                nothing, and the point of the required-field rule is that pressing Save is
+                what tells the owner which details are still missing. */}
+            <Button type="button" onClick={save} disabled={!dirty || saving}>
+              <Check />
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
         </div>
       </div>
       <ConfirmDialog

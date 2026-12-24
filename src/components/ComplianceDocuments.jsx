@@ -9,6 +9,7 @@
 import { useCallback, useRef, useState } from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   Eye,
   FileText,
@@ -19,7 +20,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import DocumentViewer, { documentFileName } from "@/components/DocumentViewer";
 import {
@@ -39,36 +41,19 @@ import { cn } from "@/lib/utils";
 const COMPLIANCE_TYPES = DOCUMENT_TYPES.filter((d) => d.type !== "bank_statement");
 
 const STATUS_STYLES = {
-  verified: {
-    label: "Verified",
-    icon: CheckCircle2,
-    className: "border border-[#BFE3CB] bg-[#F1F9F3] text-[#2E7D32]",
-  },
-  rejected: {
-    label: "Rejected",
-    icon: XCircle,
-    className: "border border-red-200 bg-red-50 text-brand-maroon",
-  },
-  pending: {
-    label: "Under review",
-    icon: AlertCircle,
-    className: "border border-[#F5C99B] bg-[#FFF7ED] text-[#D9480F]",
-  },
+  verified: { label: "Verified", icon: CheckCircle2, variant: "ok" },
+  rejected: { label: "Rejected", icon: XCircle, variant: "danger" },
+  pending: { label: "Under review", icon: AlertCircle, variant: "warn" },
 };
 
 function StatusPill({ status }) {
   const style = STATUS_STYLES[status] ?? STATUS_STYLES.pending;
   const Icon = style.icon;
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-        style.className,
-      )}
-    >
-      <Icon className="h-3 w-3" />
+    <Badge variant={style.variant} className="shrink-0">
+      <Icon className="h-3.5 w-3.5" />
       {style.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -84,45 +69,27 @@ function DocumentRow({ definition, doc, onUpload, onDelete, onView, busy, error 
   const locked = doc?.status === "verified";
 
   return (
-    <div
-      className={cn(
-        "rounded-xl border px-3 py-3",
-        doc?.status === "rejected"
-          ? "border-red-200 bg-red-50/60"
-          : "border-brand-cream/70",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <span
-            className={cn(
-              "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-              doc?.url
-                ? "bg-brand-cream/60 text-brand-maroon"
-                : "bg-brand-cream/25 text-muted-foreground",
-            )}
-          >
-            <FileText className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{definition.label}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {doc?.url ? documentFileName(doc) : definition.hint}
-            </p>
-          </div>
+    <div className="border-b border-ds-border py-3.5 last:border-0">
+      <div className="flex flex-wrap items-center gap-3.5 sm:flex-nowrap">
+        <span
+          className={cn(
+            "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
+            doc?.status === "verified"
+              ? "bg-ds-s100 text-ds-s700"
+              : doc?.status === "rejected"
+                ? "bg-ds-e100 text-ds-e700"
+                : "bg-ds-n75 text-ds-text2",
+          )}
+        >
+          {doc?.status === "verified" ? <Check className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="truncate text-sm font-semibold text-ds-text">{definition.label}</p>
+          <p className="truncate text-xs text-ds-text3">
+            {doc?.url ? documentFileName(doc) : definition.hint}
+          </p>
         </div>
         {doc?.url ? <StatusPill status={doc.status} /> : null}
-      </div>
-
-      {doc?.status === "rejected" ? (
-        <p className="mt-2 text-xs text-brand-maroon">
-          This document was rejected during review. Upload a clearer or corrected copy — it
-          goes straight back into review.
-        </p>
-      ) : null}
-      {error ? <p className="mt-2 text-xs text-brand-maroon">{error}</p> : null}
-
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <input
           ref={inputRef}
           type="file"
@@ -136,47 +103,46 @@ function DocumentRow({ definition, doc, onUpload, onDelete, onView, busy, error 
             if (file) onUpload(file);
           }}
         />
-        {doc?.url ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onView}
-            className="h-8 gap-1.5 px-2.5 text-xs"
-          >
-            <Eye className="h-3.5 w-3.5" /> View
-          </Button>
-        ) : null}
-        {locked ? null : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-            className="h-8 gap-1.5 px-2.5 text-xs"
-          >
-            {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Upload className="h-3.5 w-3.5" />
-            )}
-            {busy ? "Uploading…" : doc?.url ? "Replace" : "Upload"}
-          </Button>
-        )}
-        {doc?.url && !locked ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={onDelete}
-            className="h-8 gap-1.5 px-2.5 text-xs text-brand-maroon hover:bg-red-50"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Remove
-          </Button>
-        ) : null}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {doc?.url ? (
+            <Button type="button" size="sm" variant="outline" onClick={onView}>
+              <Eye /> View
+            </Button>
+          ) : null}
+          {locked ? null : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => inputRef.current?.click()}
+            >
+              {busy ? <Loader2 className="animate-spin" /> : <Upload />}
+              {busy ? "Uploading…" : doc?.url ? "Replace" : "Upload"}
+            </Button>
+          )}
+          {doc?.url && !locked ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={onDelete}
+              className="text-ds-e700 hover:bg-ds-e100 hover:text-ds-e700 owner:text-ds-e700 owner:hover:bg-ds-e100 owner:hover:text-ds-e700"
+            >
+              <Trash2 /> Remove
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {doc?.status === "rejected" ? (
+        <p className="mt-2 text-xs text-ds-e700 sm:pl-[54px]">
+          This document was rejected during review. Upload a clearer or corrected copy — it
+          goes straight back into review.
+        </p>
+      ) : null}
+      {error ? <p className="mt-2 text-xs text-ds-e700 sm:pl-[54px]">{error}</p> : null}
     </div>
   );
 }
@@ -255,38 +221,34 @@ export default function ComplianceDocuments({ restaurantId, className }) {
   };
 
   return (
-    <Card className={className}>
-      <CardHeader className="flex-row items-start justify-between space-y-0 pb-4">
+    <Card className={cn("flex flex-col gap-5 p-6", className)}>
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold">Compliance Documents</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">
+            Compliance documents
+          </h2>
+          <p className="mt-1 text-sm text-ds-text3">
             Upload a scan or photo of each document. Our team reviews them and marks each
             one verified — this is what your approval is decided on.
           </p>
         </div>
-        <p className="shrink-0 pl-3 text-right text-xs leading-tight text-muted-foreground">
-          <span className="text-sm font-bold text-brand-dark">
+        <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-ds-text2">
+          <b className="font-semibold text-ds-text">
             {uploadedCount}/{COMPLIANCE_TYPES.length}
-          </span>
-          <br />
+          </b>
           uploaded
-          {uploadedCount > 0 ? (
-            <>
-              <br />
-              <span className="text-[#2E7D32]">{verifiedCount} verified</span>
-            </>
-          ) : null}
-        </p>
-      </CardHeader>
-      <CardContent>
+          {uploadedCount > 0 ? <Badge variant="ok">{verifiedCount} verified</Badge> : null}
+        </span>
+      </div>
+      <div>
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading documents…</p>
+          <p className="text-sm text-ds-text2">Loading documents…</p>
         ) : isError ? (
-          <p className="text-sm text-brand-maroon">
+          <p className="text-sm text-ds-e700">
             Could not load your documents. Refresh the page to try again.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          <div>
             {COMPLIANCE_TYPES.map((definition) => {
               const doc = byType[definition.type];
               return (
@@ -306,12 +268,12 @@ export default function ComplianceDocuments({ restaurantId, className }) {
             })}
           </div>
         )}
-        <p className="mt-3 text-[11px] text-muted-foreground">
+        <p className="mt-3 text-xs leading-[1.4] text-ds-text3">
           JPG, PNG, WebP or PDF · up to 5 MB each. Uploading again replaces the previous
           file and sends it back for review. A verified document can only be changed by
           platform support.
         </p>
-      </CardContent>
+      </div>
 
       <ConfirmDialog
         open={!!removing}

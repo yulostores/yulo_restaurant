@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -6,16 +6,16 @@ import {
   QrCode,
   ReceiptText,
   XCircle,
-  UtensilsCrossed,
+  ChefHat,
   PlusCircle,
-  BadgePercent,
-  Monitor,
+  TicketPercent,
+  ChartSpline,
   Receipt,
   Store,
   UserRound,
   Users,
   Lock,
-  CheckCircle2,
+  CircleCheck,
   X,
   BellRing,
   Wallet,
@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
+import RestaurantLogo from "@/components/RestaurantLogo";
 
 import { cn } from "@/lib/utils";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
@@ -37,13 +38,13 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    title: "QR Management",
+    title: "QR management",
     items: [
       { to: "/qr", label: "Generate QR Code", icon: QrCode },
     ],
   },
   {
-    title: "Orders Management",
+    title: "Orders management",
     items: [
       // Customer orders wait here for accept/reject before reaching the kitchen.
       { to: "/incoming-orders", label: "Incoming Orders", icon: BellRing, badge: "pending" },
@@ -53,22 +54,22 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    title: "Menu Management",
+    title: "Menu management",
     items: [
-      { to: "/menu-items", label: "Menu Items", icon: UtensilsCrossed },
+      { to: "/menu-items", label: "Menu Items", icon: ChefHat },
       { to: "/menu-management", label: "Add Items", icon: PlusCircle },
     ],
   },
   {
-    title: "Coupons & Offers",
+    title: "Coupons & offers",
     items: [
-      { to: "/offers", label: "Create Offers", icon: BadgePercent },
+      { to: "/offers", label: "Create Offers", icon: TicketPercent },
     ],
   },
   {
-    title: "Live Monitoring",
+    title: "Live monitoring",
     items: [
-      { to: "/live-monitor", label: "Visitors Analysis", icon: Monitor },
+      { to: "/live-monitor", label: "Visitors Analysis", icon: ChartSpline },
     ],
   },
   {
@@ -91,26 +92,40 @@ function isActive(pathname, to) {
   return pathname === to;
 }
 
+// The redesign's `.nav-item`: 56 px tall, 20 px corners; orange-tinted on hover, solid
+// orange when it's the page you're on.
 function NavItem({ icon: Icon, label, active, locked, onClick, badge }) {
+  // Keep the current page visible when it sits below the fold of a long menu.
+  const ref = useRef(null);
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       disabled={locked}
       title={locked ? "Unlocks once a Yulo admin approves your restaurant" : undefined}
       aria-disabled={locked || undefined}
+      aria-current={active && !locked ? "page" : undefined}
       className={cn(
-        "flex w-full items-center gap-3 rounded-lg px-4 py-2 text-left text-sm font-medium text-brand-cream/80 transition-colors",
+        "flex h-14 w-full shrink-0 items-center gap-3 rounded-[20px] px-4 text-left text-base font-medium text-ds-text transition-[background-color,color,transform] duration-150 active:scale-[.98]",
         locked
-          ? "cursor-not-allowed text-brand-cream/35 hover:bg-transparent"
-          : "hover:bg-brand-cream/10 hover:text-brand-cream",
-        active && !locked && "bg-brand-cream/10 text-brand-cream",
+          ? "cursor-not-allowed opacity-40 active:scale-100"
+          : "hover:bg-ds-p50 hover:text-ds-p700",
+        active && !locked && "bg-ds-p700 font-semibold text-white hover:bg-ds-p700 hover:text-white owner-dark:bg-[#e85500]",
       )}
     >
-      <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-      <span className="flex-1">{label}</span>
+      <Icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />
+      <span className="min-w-0 flex-1 truncate leading-tight">{label}</span>
       {!locked && badge > 0 ? (
-        <span className="min-w-[20px] rounded-full bg-brand-maroon px-1.5 py-0.5 text-center text-[11px] font-bold leading-none text-white">
+        <span
+          className={cn(
+            "grid h-[18px] min-w-[18px] place-items-center rounded-full px-[5px] text-[11px] font-bold leading-none",
+            active ? "bg-white text-ds-p700" : "bg-ds-p500 text-white",
+          )}
+        >
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
@@ -151,7 +166,7 @@ export default function Sidebar({ isOpen, onClose }) {
       {/* Mobile backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-[rgba(26,26,26,.45)] lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -159,89 +174,73 @@ export default function Sidebar({ isOpen, onClose }) {
 
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-screen w-[280px] shrink-0 flex-col justify-between overflow-y-auto bg-sidebar-gradient shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)] transition-transform duration-300",
+          "fixed left-0 top-0 z-50 flex h-screen w-64 shrink-0 flex-col gap-4 border-r border-ds-border bg-ds-n0 px-4 py-5 transition-transform duration-300",
           "lg:sticky lg:translate-x-0",
-          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          isOpen ? "translate-x-0 shadow-e3 lg:shadow-none" : "-translate-x-full lg:translate-x-0",
         )}
       >
-        <div>
-          <div className="flex items-center justify-between gap-3 px-6 pb-6 pt-6">
-            <div className="flex min-w-0 items-center gap-3">
-              {/* The platform's brand, not the restaurant's — the store's own name and logo
-                  are in the top bar. */}
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-gradient text-white">
-                <Store className="h-5 w-5" />
+        {/* The restaurant you're managing, and whether Yulo has approved it (`.store`). */}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex min-w-0 items-center gap-3">
+            <RestaurantLogo name={restaurant?.name} src={restaurant?.logo} className="h-10 w-10" />
+            <span className="min-w-0">
+              <span className="block truncate text-lg font-semibold leading-snug text-ds-p700">
+                {restaurant?.name ?? "Your restaurant"}
               </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-xl font-bold text-brand-cream2">
-                  Yulo<span className="text-[#F2A65A]">Stores</span>
+              {isApproved ? (
+                <span className="flex items-center gap-1 text-xs font-medium text-ds-s700">
+                  <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Approved
                 </span>
-                <span className="flex items-center gap-1 text-[11px] text-brand-cream/60">
-                  <span className="truncate">Restaurant Partner</span>
-                  {/* Approved: just a green tick — the locked states below explain themselves. */}
-                  {isApproved ? (
-                    <CheckCircle2
-                      className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]"
-                      aria-label="Approved"
-                      role="img"
-                    >
-                      <title>Approved</title>
-                    </CheckCircle2>
-                  ) : null}
+              ) : (
+                <span className="flex items-center gap-1 text-xs font-medium text-ds-w700">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {restaurant ? "Awaiting approval" : "Setup incomplete"}
                 </span>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="grid h-8 w-8 place-items-center rounded-lg text-brand-cream/60 hover:bg-brand-cream/10 hover:text-brand-cream lg:hidden"
-              aria-label="Close menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
+              )}
+            </span>
           </div>
-
-          {/* Locked owners get the explainer; an approved one just the green tick by the
-              brand name above. */}
-          {isApproved ? null : (
-            <div className="mx-4 mb-4 rounded-lg border border-brand-cream/20 bg-brand-cream/10 px-3 py-2.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-cream/90">
-                <Lock className="h-3 w-3" />
-                {restaurant ? "Awaiting approval" : "Setup incomplete"}
-              </p>
-              <p className="mt-1 text-[11px] leading-snug text-brand-cream/60">
-                {restaurant
-                  ? "A Yulo admin is reviewing your restaurant. These sections unlock as soon as it's approved."
-                  : "Add your restaurant in Store Settings to send it for admin review."}
-              </p>
-            </div>
-          )}
-
-          <nav className="flex flex-col gap-4 px-4 pb-6">
-            {NAV_SECTIONS.map((section) => (
-              <div key={section.title} className="flex flex-col gap-1">
-                <p className="px-4 pb-1 text-[10px] uppercase tracking-widest text-brand-cream/40">
-                  {section.title}
-                </p>
-                {section.items.map((item) => (
-                  <NavItem
-                    key={item.to + item.label}
-                    icon={item.icon}
-                    label={item.label}
-                    active={isActive(pathname, item.to)}
-                    // Mirrors ApprovalGate: everything but Store Settings and
-                    // Profile stays locked until the restaurant is approved.
-                    locked={!isApproved && !isAlwaysAllowed(item.to)}
-                    badge={item.badge ? badges[item.badge] : undefined}
-                    onClick={() => handleNav(item.to)}
-                  />
-                ))}
-              </div>
-            ))}
-          </nav>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-full text-ds-text2 hover:bg-ds-n75 hover:text-ds-text lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="border-t border-brand-cream/10 p-4">
+        {/* Locked owners get the explainer; an approved one just the green tick above. */}
+        {isApproved ? null : (
+          <p className="rounded-2xl bg-ds-w100 px-3 py-2.5 text-xs leading-snug text-ds-w700">
+            {restaurant
+              ? "A Yulo admin is reviewing your restaurant. These sections unlock as soon as it's approved."
+              : "Add your restaurant in Store Settings to send it for admin review."}
+          </p>
+        )}
+
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Main">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.title} className="flex flex-col gap-0.5">
+              <p className="px-4 pb-0.5 pt-1 text-xs font-medium text-ds-text3">{section.title}</p>
+              {section.items.map((item) => (
+                <NavItem
+                  key={item.to + item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  active={isActive(pathname, item.to)}
+                  // Mirrors ApprovalGate: everything but Store Settings and
+                  // Profile stays locked until the restaurant is approved.
+                  locked={!isApproved && !isAlwaysAllowed(item.to)}
+                  badge={item.badge ? badges[item.badge] : undefined}
+                  onClick={() => handleNav(item.to)}
+                />
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="border-t border-ds-border pt-3">
           <NavItem icon={LogOut} label="Logout" onClick={() => setConfirmLogout(true)} />
         </div>
       </aside>

@@ -95,6 +95,11 @@ export const ownerApi = {
       .then(pdfFile),
   // The Payments & Payouts screens (API.md → Owner — Payments & Payouts). Money in PAISE;
   // every status label and owner-facing sentence comes from the server.
+  // Store Settings → Plan & billing and Account.
+  getOwnerAccount: (rId) => client.get(`/owner/${rId}/settings/account`),
+  requestClosure: (rId, body = {}) => client.post(`/owner/${rId}/settings/account/closure-request`, body),
+  getPaymentsWeek: (rId, params) =>
+    client.get(`/owner/${rId}/payments/week`, { params }),
   getPaymentsOverview: (rId, params) =>
     client.get(`/owner/${rId}/payments/overview`, { params }),
   getPayoutHistory: (rId, params) =>

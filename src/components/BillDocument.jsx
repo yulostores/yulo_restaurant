@@ -38,15 +38,15 @@ export function BillHeader({ bill, className }) {
         <img
           src={r.logo}
           alt=""
-          className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-brand-cream/70"
+          className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-brand-cream/70 owner:rounded-[14px] owner:ring-ds-border-card"
         />
       ) : (
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-cream/50 text-brand-orange">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-cream/50 text-brand-orange owner:rounded-[14px] owner:bg-ds-p50 owner:text-ds-p700">
           <Utensils className="h-5 w-5" />
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-bold leading-tight">{r?.name ?? "—"}</p>
+        <p className="truncate text-base font-bold leading-tight owner:text-xl owner:leading-[1.3] owner:tracking-[-0.2px] owner:text-ds-text">{r?.name ?? "—"}</p>
         {r?.legalName && r.legalName !== r.name ? (
           <p className="truncate text-xs text-muted-foreground">{r.legalName}</p>
         ) : null}
@@ -74,7 +74,7 @@ export function BillTableBadge({ bill, className }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-brand-gradient px-3 py-1 text-xs font-bold text-white",
+        "inline-flex items-center gap-1.5 rounded-full bg-brand-gradient px-3 py-1 text-xs font-bold text-white owner:h-7 owner:bg-ds-p500 owner:text-[13px] owner:font-semibold",
         className,
       )}
     >
@@ -92,8 +92,8 @@ export function BillFacts({ bill, className }) {
     <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3", className)}>
       {facts.map((fact) => (
         <div key={fact.key} className="min-w-0">
-          <dt className="text-muted-foreground">{fact.label}</dt>
-          <dd className="truncate font-semibold text-[#24190f]">{fact.value}</dd>
+          <dt className="text-muted-foreground owner:text-ds-text3">{fact.label}</dt>
+          <dd className="truncate font-semibold text-[#24190f] owner:text-sm owner:font-medium owner:text-ds-text">{fact.value}</dd>
         </div>
       ))}
     </dl>
@@ -111,10 +111,10 @@ export function BillItems({ bill, className }) {
     );
   }
   return (
-    <ul className={cn("divide-y divide-brand-cream/50", className)}>
+    <ul className={cn("divide-y divide-brand-cream/50 owner:divide-ds-border-card", className)}>
       {items.map((item, i) => (
-        <li key={`${item.name}-${item.unitPrice}-${i}`} className="flex gap-3 py-2 text-sm">
-          <span className="w-8 shrink-0 font-semibold text-brand-orange">{item.quantity}×</span>
+        <li key={`${item.name}-${item.unitPrice}-${i}`} className="flex gap-3 py-2 text-sm owner:py-3 owner:text-ds-text">
+          <span className="w-8 shrink-0 font-semibold text-brand-orange owner:text-ds-p700">{item.quantity}×</span>
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{item.name}</span>
             <span className="block text-xs text-muted-foreground">
@@ -160,13 +160,13 @@ export function BillOrderHistory({ bill, className }) {
           <li
             key={batch.orderId ?? i}
             className={cn(
-              "rounded-xl border border-brand-cream/60 bg-white p-3",
+              "rounded-xl border border-brand-cream/60 bg-white p-3 owner:rounded-2xl owner:border-ds-border-card owner:bg-ds-card owner:p-4",
               unbilled && "opacity-70",
             )}
           >
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="flex items-center gap-2 text-sm font-bold">
-                <Receipt className="h-3.5 w-3.5 shrink-0 text-brand-orange" />
+                <Receipt className="h-3.5 w-3.5 shrink-0 text-brand-orange owner:text-ds-p700" />
                 Round {batch.round ?? i + 1}
                 {batch.orderCode ? (
                   <span className="font-mono text-[11px] font-normal text-muted-foreground">
@@ -188,7 +188,7 @@ export function BillOrderHistory({ bill, className }) {
               {batch.placedAt ? <span>{formatTime(batch.placedAt)}</span> : null}
               <span>{placedByLabel(batch)}</span>
               {awaiting ? (
-                <span className="font-semibold text-brand-maroon">
+                <span className="font-semibold text-brand-maroon owner:text-ds-p700">
                   Awaiting restaurant acceptance · not charged yet
                 </span>
               ) : batch.status ? (
@@ -197,7 +197,7 @@ export function BillOrderHistory({ bill, className }) {
               {batch.itemCount ? <span>{batch.itemCount} items</span> : null}
             </div>
 
-            <ul className="mt-2 space-y-1 border-t border-brand-cream/50 pt-2 text-xs">
+            <ul className="mt-2 space-y-1 border-t border-brand-cream/50 pt-2 text-xs owner:border-ds-n200 owner:pt-3">
               {(batch.items ?? []).map((item, j) => (
                 <li key={`${item.name}-${j}`} className="flex justify-between gap-3">
                   <span className="min-w-0">
@@ -216,7 +216,7 @@ export function BillOrderHistory({ bill, className }) {
             </ul>
 
             {cancelled ? (
-              <p className="mt-2 text-[11px] font-semibold text-brand-maroon">
+              <p className="mt-2 text-[11px] font-semibold text-brand-maroon owner:text-ds-e700">
                 Cancelled — not charged on this bill.
               </p>
             ) : null}
@@ -238,14 +238,14 @@ export function BillCharges({ bill, className }) {
             {line.label}
             {line.sublabel ? <span className="block text-[11px]">{line.sublabel}</span> : null}
           </span>
-          <span className={cn("font-medium", line.tone === "credit" && "text-brand-green")}>
+          <span className={cn("font-medium owner:text-ds-text", line.tone === "credit" && "text-brand-green owner:text-ds-s700")}>
             {chargeValueText(line)}
           </span>
         </div>
       ))}
-      <div className="flex justify-between gap-3 border-t border-brand-cream/70 pt-2 text-base">
-        <span className="font-bold">Total payable</span>
-        <span className="font-bold text-brand-red">{formatMoney(bill?.charges?.grandTotal)}</span>
+      <div className="flex justify-between gap-3 border-t border-brand-cream/70 pt-2 text-base owner:items-center owner:border-ds-n200 owner:pt-4">
+        <span className="font-bold owner:text-ds-text">Total payable</span>
+        <span className="font-bold text-brand-red owner:text-xl owner:tabular-nums owner:text-ds-text">{formatMoney(bill?.charges?.grandTotal)}</span>
       </div>
     </div>
   );
@@ -259,7 +259,7 @@ export function BillPaymentStrip({ bill, className }) {
     return (
       <p
         className={cn(
-          "rounded-xl bg-brand-cream/40 px-3 py-2.5 text-center text-xs font-semibold text-[#5a403e]",
+          "rounded-xl bg-brand-cream/40 px-3 py-2.5 text-center text-xs font-semibold text-[#5a403e] owner:rounded-2xl owner:bg-ds-w100 owner:py-3 owner:text-sm owner:text-ds-w700",
           className,
         )}
       >
@@ -273,7 +273,7 @@ export function BillPaymentStrip({ bill, className }) {
   return (
     <div
       className={cn(
-        "rounded-xl bg-emerald-50 px-3 py-2.5 text-center text-xs font-semibold text-emerald-700",
+        "rounded-xl bg-emerald-50 px-3 py-2.5 text-center text-xs font-semibold text-emerald-700 owner:rounded-2xl owner:bg-ds-s100 owner:py-3 owner:text-sm owner:text-ds-s700",
         className,
       )}
     >
@@ -314,15 +314,15 @@ export default function BillDocument({
 
       <div className="flex flex-wrap items-center gap-2">
         <BillTableBadge bill={bill} />
-        <span className="rounded-full border border-brand-cream bg-white px-3 py-1 text-xs font-bold">
+        <span className="rounded-full border border-brand-cream bg-white px-3 py-1 text-xs font-bold owner:h-7 owner:border-ds-border owner:bg-ds-n0 owner:text-[13px] owner:font-semibold owner:text-ds-text2">
           {bill.billNumber ?? bill.reference}
         </span>
       </div>
 
-      <BillFacts bill={bill} className="rounded-xl bg-brand-cream/25 p-3" />
+      <BillFacts bill={bill} className="rounded-xl bg-brand-cream/25 p-3 owner:rounded-2xl owner:bg-ds-n25 owner:p-4" />
 
       <div>
-        <h3 className="mb-1 text-sm font-bold">Items</h3>
+        <h3 className="mb-1 text-sm font-bold owner:text-base owner:font-semibold owner:text-ds-text">Items</h3>
         <BillItems bill={bill} />
       </div>
 
@@ -331,7 +331,7 @@ export default function BillDocument({
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          className="flex w-full items-center justify-between rounded-xl border border-brand-cream bg-white px-3 py-2.5 text-sm font-semibold transition hover:bg-brand-cream/25"
+          className="flex w-full items-center justify-between rounded-xl border border-brand-cream bg-white px-3 py-2.5 text-sm font-semibold transition hover:bg-brand-cream/25 owner:rounded-2xl owner:border-ds-border owner:bg-ds-n0 owner:p-4 owner:text-ds-text owner:hover:bg-ds-n25"
         >
           <span>
             View details
@@ -356,13 +356,13 @@ export default function BillDocument({
         </button>
         {open ? (
           <div className="mt-3">
-            <h3 className="mb-2 text-sm font-bold">Order history</h3>
+            <h3 className="mb-2 text-sm font-bold owner:text-base owner:font-semibold owner:text-ds-text">Order history</h3>
             <BillOrderHistory bill={bill} />
           </div>
         ) : null}
       </div>
 
-      <BillCharges bill={bill} className="border-t border-brand-cream/70 pt-3" />
+      <BillCharges bill={bill} className="border-t border-brand-cream/70 pt-3 owner:border-ds-border-card owner:pt-4" />
       <BillPaymentStrip bill={bill} />
       {footer}
     </div>

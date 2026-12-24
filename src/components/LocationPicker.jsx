@@ -108,7 +108,7 @@ export default function LocationPicker({ value, onChange, address, invalid, clas
   const canSearch = !!(address && (String(address.city ?? "").trim() || String(address.pincode ?? "").trim()));
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap gap-2">
         {address !== undefined ? (
           <Button type="button" variant="outline" size="sm" onClick={findAddress} disabled={!!busy || !canSearch}>
@@ -124,8 +124,8 @@ export default function LocationPicker({ value, onChange, address, invalid, clas
 
       <div
         className={cn(
-          "relative z-0 h-64 overflow-hidden rounded-lg border",
-          invalid ? "border-destructive" : "border-input",
+          "relative z-0 h-64 overflow-hidden rounded-2xl border bg-ds-n75",
+          invalid ? "border-ds-e500" : "border-ds-border",
         )}
         data-testid="location-map"
       >
@@ -154,9 +154,9 @@ export default function LocationPicker({ value, onChange, address, invalid, clas
         </MapContainer>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-ds-text3">
         {message ? (
-          <span className={message.tone === "error" ? "text-destructive" : "text-emerald-700"}>{message.text}</span>
+          <span className={message.tone === "error" ? "text-ds-e700" : "text-ds-s700"}>{message.text}</span>
         ) : value ? (
           <>
             Pin at {value.lat.toFixed(6)}, {value.lng.toFixed(6)} — drag it or click the map to adjust.

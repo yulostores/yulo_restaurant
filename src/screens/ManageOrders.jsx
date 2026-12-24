@@ -19,24 +19,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ChevronDown, ChevronUp, LayoutList, Receipt, Search, UtensilsCrossed, Users, Wallet,
+  Check, ChevronDown, ChevronUp, Filter, LayoutList, Receipt, Search, UtensilsCrossed, Users, Wallet,
 } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useOrdersByTable, useOwnerOrdersPage } from "@/hooks/owner/useOrders";
 import DashboardLayout from "@/components/DashboardLayout";
 import OrderDetailsDialog, {
-  customerLabel, formatDateTime, formatPrice, formatTime, orderCode, placedByLabel,
-  statusLabel, statusVariant,
+  OEmpty, OSection, OSectionHead, SearchField, customerLabel, formatDateTime, formatPrice,
+  formatTime, oc, orderCode, placedByLabel, statusLabel, statusVariant,
 } from "@/components/OrderDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
-  Table, TableBody, TableCell,
-  TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+  DropdownMenu, DropdownMenuContent,
+  DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import RiderPickupOtp from "@/components/RiderPickupOtp";
 import OwnerOrderActions, { ownerCanCancel, ownerSteps, riderHasIt } from "@/components/OwnerOrderActions";
 import { cn } from "@/lib/utils";
@@ -76,22 +74,97 @@ function itemCount(items = []) {
   return items.reduce((n, i) => n + (i.quantity ?? 0), 0);
 }
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// Where an order sits on the design's Orders board: waiting, in progress, done or cancelled.
+// `served` is the end of a dine-in round (the waiter app treats it as terminal), just as
+// `delivered` is for delivery.
+function bucketOf(status) {
+  if (status === "placed") return "new";
+  if (status === "served" || status === "delivered" || status === "completed") return "completed";
+  if (status === "cancelled") return "cancelled";
+  return "active";
+}
+
+const BUCKETS = [
+  { key: "new",       title: "Awaiting acceptance", tone: "new" },
+  { key: "active",    title: "Active Orders" },
+  { key: "completed", title: "Completed Orders" },
+  { key: "cancelled", title: "Cancelled" },
+];
+
+// The design's `.tabs`: a pill segmented control on the soft grey fill.
+function PillTabs({ options, value, onChange, label }) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-full bg-ds-n75 p-1">
+      {options.map((o) => {
+        const Icon = o.icon;
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            title={o.hint}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
+              on ? "bg-ds-p500 text-white" : "text-ds-text2 hover:text-ds-text",
+            )}
+          >
+            {Icon ? <Icon className="h-4 w-4" /> : null}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// "Status: All" — the design's orange outline filter button with a menu of statuses.
+function StatusFilter({ value, onChange }) {
+  const active = FILTERS.find((f) => f.value === value) ?? FILTERS[0];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="group">
+          <Filter />
+          Status: {active.value ? active.label : "All"}
+          <ChevronDown className="text-ds-text2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[230px]">
+        {FILTERS.map((f) => (
+          <DropdownMenuItem key={f.value || "all"} onClick={() => onChange(f.value)}>
+            {f.label}
+            {f.value === value ? <Check className="ml-auto h-4 w-4 text-ds-p700" /> : null}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+const selectClass =
+  "h-11 rounded-full border border-ds-border bg-ds-n25 px-4 text-sm text-ds-text outline-none transition-colors hover:border-ds-n500 focus:border-ds-p500 focus:bg-ds-n0";
+
 // ── By-table view ────────────────────────────────────────────────────
 
 function RoundRow({ order, onView }) {
   const { restaurantId } = useOwnerAuth();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-brand-cream/50 px-4 py-3 last:border-0 sm:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ds-border-card px-4 py-3 last:border-0 sm:flex-nowrap">
       <div className="flex w-[92px] shrink-0 flex-col">
-        <span className="text-sm font-bold">Round {order.round ?? order.batchNumber ?? "—"}</span>
-        <span className="text-xs text-muted-foreground">{formatTime(order.createdAt)}</span>
+        <span className="text-sm font-semibold text-ds-text">Round {order.round ?? order.batchNumber ?? "—"}</span>
+        <span className="text-xs text-ds-text3">{formatTime(order.createdAt)}</span>
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">{itemSummary(order.items)}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="truncate text-sm text-ds-text">{itemSummary(order.items)}</p>
+        <p className="text-xs text-ds-text3">
           {[
-            `${itemCount(order.items)} ${itemCount(order.items) === 1 ? "item" : "items"}`,
+            plural(itemCount(order.items), "item", "items"),
             orderCode(order),
             placedByLabel(order),
             customerLabel(order),
@@ -105,7 +178,7 @@ function RoundRow({ order, onView }) {
         {statusLabel(order.status)}
       </Badge>
 
-      <span className="w-[76px] shrink-0 text-right text-sm font-semibold">
+      <span className="w-[76px] shrink-0 text-right text-sm font-bold tabular-nums text-ds-text">
         {formatPrice(order.subtotal)}
       </span>
 
@@ -118,79 +191,75 @@ function RoundRow({ order, onView }) {
   );
 }
 
+// One table as an order card; opening it spans the whole row so its rounds have room.
 function TableGroup({ group, expanded, onToggle, onView, onViewBill }) {
   const { summary, session } = group;
   const sittings = group.sittings ?? [];
   const staffNames = summary.staff.map((s) => s.name).filter(Boolean);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-brand-cream/60 bg-white">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3.5 text-left hover:bg-brand-cream/20"
-        aria-expanded={expanded}
-      >
-        <div className="flex min-w-[132px] items-center gap-3">
-          <span className="grid h-11 min-w-[2.75rem] shrink-0 place-items-center rounded-xl bg-brand-cream/50 px-2 text-base font-bold text-[#5a403e]">
+    <article className={cn(oc.card, expanded && "md:col-span-2 xl:col-span-3")}>
+      <div className={oc.top}>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid h-11 min-w-[2.75rem] shrink-0 place-items-center rounded-xl bg-ds-w100 px-2 text-base font-semibold text-ds-p700">
             {group.tableNumber}
           </span>
-          <div>
-            <p className="text-sm font-bold">Table {group.tableNumber}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-0">
+            <p className={oc.who}>Table {group.tableNumber}</p>
+            <p className={cn(oc.sub, "capitalize")}>
               {session ? (session.status ?? "").replace(/_/g, " ") : "no open sitting"}
             </p>
+            {summary.lastOrderAt ? (
+              <p className={oc.when}>Last order {formatTime(summary.lastOrderAt)}</p>
+            ) : null}
           </div>
         </div>
-
-        <Badge variant={statusVariant(summary.status)} className="shrink-0">
-          {statusLabel(summary.status)}
-        </Badge>
-
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <UtensilsCrossed className="h-3.5 w-3.5" />
-            {summary.orderCount} {summary.orderCount === 1 ? "round" : "rounds"} ·{" "}
-            {summary.itemCount} items
-            {sittings.length > 1 ? ` · ${sittings.length} sittings` : ""}
-          </span>
-          {session?.guestCount ? (
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5" />
-              {session.guestCount} {session.guestCount === 1 ? "guest" : "guests"}
-            </span>
-          ) : null}
-          {/* Whose table this is. A sitting is one party, so the name belongs on the table
-              row itself rather than being repeated on every round underneath it. */}
-          {session?.customer?.name || session?.customer?.phone ? (
-            <span className="truncate">
-              {[session.customer.name, session.customer.phone].filter(Boolean).join(" · ")}
-            </span>
-          ) : null}
-          {staffNames.length > 0 ? (
-            <span className="truncate">Served by {staffNames.join(", ")}</span>
-          ) : (
-            <span>No staff attributed</span>
-          )}
-          {summary.lastOrderAt ? (
-            <span>Last order {formatTime(summary.lastOrderAt)}</span>
-          ) : null}
+        <div className={oc.rt}>
+          <Badge variant={statusVariant(summary.status)}>{statusLabel(summary.status)}</Badge>
         </div>
+      </div>
 
-        <span className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="text-base font-bold">{formatPrice(summary.subtotal)}</span>
-          {expanded ? (
-            <ChevronUp className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ds-text2">
+        {session?.guestCount ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5" />
+            {plural(session.guestCount, "guest", "guests")}
+          </span>
+        ) : null}
+        {/* Whose table this is. A sitting is one party, so the name belongs on the table
+            card itself rather than being repeated on every round underneath it. */}
+        {session?.customer?.name || session?.customer?.phone ? (
+          <span className="truncate">
+            {[session.customer.name, session.customer.phone].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
+        {staffNames.length > 0 ? (
+          <span className="truncate">Served by {staffNames.join(", ")}</span>
+        ) : (
+          <span>No staff attributed</span>
+        )}
+      </div>
+
+      <div className={oc.mid}>
+        <span className={cn(oc.icount, "inline-flex items-center gap-1.5")}>
+          <UtensilsCrossed className="h-4 w-4" />
+          {plural(summary.orderCount, "round", "rounds")} · {summary.itemCount} items
+          {sittings.length > 1 ? ` · ${sittings.length} sittings` : ""}
         </span>
-      </button>
+        <span className={oc.amt}>{formatPrice(summary.subtotal)}</span>
+      </div>
+
+      <div className={oc.acts}>
+        <Button variant="outline" className="flex-1" onClick={onToggle} aria-expanded={expanded}>
+          {expanded ? <ChevronUp /> : <ChevronDown />}
+          {expanded ? "Hide rounds" : "View rounds"}
+        </Button>
+      </div>
 
       {expanded ? (
-        <div className="border-t border-brand-cream/60 bg-[#FCFAF7]">
+        <div className="overflow-hidden rounded-2xl border border-ds-border-card bg-ds-n25">
           {sittings.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-muted-foreground">
+            <p className="px-4 py-5 text-sm text-ds-text3">
               No orders on this table in this period.
             </p>
           ) : (
@@ -199,32 +268,32 @@ function TableGroup({ group, expanded, onToggle, onView, onViewBill }) {
                 {/* A table is reused all evening and each party's rounds restart at 1, so
                     the sitting has to be named — otherwise "Round 1" appears twice under
                     one table and means two different things. */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-brand-cream/50 bg-brand-cream/25 px-4 py-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#5a403e]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ds-border-card bg-ds-n75 px-4 py-2.5">
+                  <span className="text-xs font-semibold text-ds-p700">
                     {sitting.isOpen ? "Current sitting" : "Earlier sitting"}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-ds-text3">
                     opened {formatDateTime(sitting.openedAt)}
                   </span>
                   {sitting.guestCount ? (
-                    <span className="text-xs text-muted-foreground">
-                      · {sitting.guestCount} {sitting.guestCount === 1 ? "guest" : "guests"}
+                    <span className="text-xs text-ds-text3">
+                      · {plural(sitting.guestCount, "guest", "guests")}
                     </span>
                   ) : null}
                   {sitting.waiter?.name ? (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-ds-text3">
                       · waiter {sitting.waiter.name}
                     </span>
                   ) : null}
                   {/* Each sitting is a different party, so an earlier one on the same
                       table is a different customer — named per sitting, not per table. */}
                   {sitting.customer?.name || sitting.customer?.phone ? (
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="truncate text-xs text-ds-text3">
                       · {[sitting.customer.name, sitting.customer.phone].filter(Boolean).join(" · ")}
                     </span>
                   ) : null}
-                  <span className="ml-auto text-xs font-semibold text-[#5a403e]">
-                    {sitting.orders.length} {sitting.orders.length === 1 ? "round" : "rounds"} ·{" "}
+                  <span className="ml-auto text-xs font-semibold text-ds-text">
+                    {plural(sitting.orders.length, "round", "rounds")} ·{" "}
                     {formatPrice(sitting.subtotal)}
                   </span>
                   {/* A sitting IS the unit a bill is raised for, so any of its orders
@@ -233,93 +302,93 @@ function TableGroup({ group, expanded, onToggle, onView, onViewBill }) {
                     <button
                       type="button"
                       onClick={() => onViewBill(sitting.orders[0]._id)}
-                      className="flex items-center gap-1 text-xs font-semibold text-brand-orange hover:underline"
+                      className="flex items-center gap-1 text-xs font-semibold text-ds-p700 hover:underline"
                     >
                       <Receipt className="h-3.5 w-3.5" /> View bill
                     </button>
                   ) : null}
                 </div>
                 {sitting.orders.length === 0 ? (
-                  <p className="px-4 py-4 text-sm text-muted-foreground">
+                  <p className="px-4 py-4 text-sm text-ds-text3">
                     This table is occupied but hasn’t ordered yet.
                   </p>
                 ) : (
-                  sitting.orders.map((order) => (
-                    <RoundRow key={order._id} order={order} onView={onView} />
-                  ))
+                  <div className="bg-ds-card">
+                    {sitting.orders.map((order) => (
+                      <RoundRow key={order._id} order={order} onView={onView} />
+                    ))}
+                  </div>
                 )}
               </div>
             ))
           )}
         </div>
       ) : null}
-    </div>
+    </article>
   );
 }
 
-// ── Flat view ────────────────────────────────────────────────────────
+// ── All-orders view: one `.ocard` per order ──────────────────────────
 
-function OrderRow({ order, onView, onViewBill }) {
+function OrderCard({ order, onView, onViewBill }) {
   const { restaurantId } = useOwnerAuth();
+  const round = order.round ?? order.batchNumber;
+  const who = order.tableNumber
+    ? `Table ${order.tableNumber}${round ? ` · Round ${round}` : ""}`
+    : customerLabel(order) ?? "Customer";
+  const type = (order.type ?? "").replace("_", " ") || "—";
+  const count = itemCount(order.items);
+
   return (
-    <TableRow>
-      <TableCell className="font-semibold">{orderCode(order)}</TableCell>
-      <TableCell>
-        {order.tableNumber ? (
-          <span className="font-medium">Table {order.tableNumber}</span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-        {order.round ?? order.batchNumber ? (
-          <span className="block text-xs text-muted-foreground">
-            Round {order.round ?? order.batchNumber}
-          </span>
-        ) : null}
-      </TableCell>
-      <TableCell className="capitalize text-muted-foreground">
-        {(order.type ?? "").replace("_", " ") || "—"}
-      </TableCell>
-      <TableCell className="max-w-[220px] truncate">{itemSummary(order.items)}</TableCell>
-      {/* The column this screen was missing entirely: an order's history showed what was
-          ordered and who rang it in, but never who it was for. */}
-      <TableCell className="max-w-[180px] truncate text-muted-foreground">
-        {customerLabel(order) ?? "—"}
-      </TableCell>
-      <TableCell className="text-muted-foreground">{placedByLabel(order)}</TableCell>
-      <TableCell className="text-muted-foreground">{formatDateTime(order.createdAt)}</TableCell>
-      <TableCell>
-        <Badge variant={statusVariant(order.status)}>{statusLabel(order.status)}</Badge>
-        <RiderPickupOtp order={order} compact className="mt-1.5" />
-      </TableCell>
-      <TableCell className="text-right font-semibold">{formatPrice(order.subtotal)}</TableCell>
-      <TableCell className="text-right">
-        <div className="flex justify-end gap-1">
-          <OwnerOrderActions order={order} restaurantId={restaurantId} code={orderCode(order)} compact />
-          <Button variant="outline" size="sm" onClick={() => onView(order)}>
-            Details
-          </Button>
-          <button
-            type="button"
-            onClick={onViewBill}
-            className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-brand-cream/30"
-            aria-label="View bill"
-          >
-            <Receipt className="h-4 w-4" />
-          </button>
-          {/* A dine-in round's money is on its table's bill (Bills → Payment details). */}
-          {order.type !== "dine_in" ? (
-            <Link
-              to={`/payments/orders/${order._id}`}
-              className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-brand-cream/30"
-              aria-label="Payment details"
-              title="Payment details"
-            >
-              <Wallet className="h-4 w-4" />
-            </Link>
-          ) : null}
+    <article className={oc.card}>
+      <div className={oc.top}>
+        <div className="min-w-0">
+          <p className={oc.who}>{who}</p>
+          <p className={cn(oc.sub, "[&>span]:capitalize")}>
+            Order {orderCode(order)} / <span>{type}</span>
+          </p>
+          <p className={oc.when}>{formatDateTime(order.createdAt)}</p>
         </div>
-      </TableCell>
-    </TableRow>
+        <div className={oc.rt}>
+          <Badge variant={statusVariant(order.status)}>{statusLabel(order.status)}</Badge>
+          <RiderPickupOtp order={order} compact />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-0.5 text-xs text-ds-text3">
+        <p className="truncate text-sm text-ds-text2" title={itemSummary(order.items, 99)}>
+          {itemSummary(order.items)}
+        </p>
+        {/* Who the order is for, beside who rang it in — the two questions the old table
+            answered in their own columns. */}
+        {order.tableNumber ? <p className="truncate">Customer: {customerLabel(order) ?? "—"}</p> : null}
+        <p className="truncate">Taken by {placedByLabel(order)}</p>
+      </div>
+
+      <div className={oc.mid}>
+        <span className={oc.icount}>{plural(count, "item", "items")}</span>
+        <span className={oc.amt}>{formatPrice(order.subtotal)}</span>
+      </div>
+
+      <OwnerOrderActions order={order} restaurantId={restaurantId} code={orderCode(order)} compact className="[&>button]:flex-1" />
+
+      <div className={cn(oc.acts, "flex-nowrap")}>
+        <Button variant="outline" className="min-w-0 flex-1" onClick={() => onView(order)}>
+          View Order Details
+        </Button>
+        <Button variant="outline" size="icon" onClick={onViewBill} aria-label="View bill" title="View bill">
+          <Receipt />
+        </Button>
+        {/* A dine-in round's money is on its table's bill (Bills → Payment details). */}
+        {order.type !== "dine_in" ? (
+          <Button asChild variant="outline" size="icon">
+            <Link to={`/payments/orders/${order._id}`} aria-label="Payment details" title="Payment details">
+              <Wallet />
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+    </article>
   );
 }
 
@@ -378,211 +447,162 @@ export default function ManageOrders() {
     );
   }, [orders, search]);
 
+  // The loaded page, split the way the design's board is: waiting, active, completed, cancelled.
+  const sections = useMemo(
+    () =>
+      BUCKETS.map((b) => ({ ...b, orders: visible.filter((o) => bucketOf(o.status) === b.key) })).filter(
+        (b) => b.orders.length > 0,
+      ),
+    [visible],
+  );
+
   const activeScope = SCOPES.find((s) => s.value === scope);
 
   if (!restaurantId) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">No restaurant is linked to this account yet.</p>
+        <p className="text-ds-text3">No restaurant is linked to this account yet.</p>
       </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Manage Orders</h1>
-          <p className="text-sm text-muted-foreground">
-            {view === "tables"
-              ? "Each table with its rounds — who took them, when, and where they are now."
-              : "Every order across dine-in and delivery."}
-          </p>
-        </div>
-        <div className="flex rounded-xl border border-brand-cream bg-white p-1">
-          {[
-            { value: "tables", label: "By table", icon: UtensilsCrossed },
-            { value: "list",   label: "All orders", icon: LayoutList },
-          ].map((v) => {
-            const Icon = v.icon;
-            return (
-              <button
-                key={v.value}
-                type="button"
-                onClick={() => setView(v.value)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition",
-                  view === v.value
-                    ? "bg-brand-gradient text-white"
-                    : "text-[#5a403e] hover:bg-brand-cream/30",
-                )}
+    <DashboardLayout
+      subtitle={
+        view === "tables"
+          ? "Each table with its rounds — who took them, when, and where they are now."
+          : "Every order across dine-in and delivery."
+      }
+    >
+      {/* `.o-toolbar`: search pill, then the filters and the primary action at the right. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={view === "tables" ? "Table, customer, item, staff or order id…" : "Filter this page…"}
+          label="Search orders"
+        />
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
+          <PillTabs
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "tables", label: "By table", icon: UtensilsCrossed },
+              { value: "list",   label: "All orders", icon: LayoutList },
+            ]}
+          />
+          {view === "list" ? (
+            <>
+              <select
+                value={type}
+                aria-label="Order type"
+                onChange={(e) => { setType(e.target.value); setPage(1); }}
+                className={selectClass}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {v.label}
-              </button>
-            );
-          })}
+                {TYPES.map((t) => (
+                  <option key={t.value || "all"} value={t.value}>{t.label}</option>
+                ))}
+              </select>
+              <StatusFilter value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
+            </>
+          ) : null}
+          <Button size="lg" onClick={() => navigate("/bill")}>
+            <Receipt /> View bills
+          </Button>
         </div>
       </div>
 
       {view === "tables" ? (
         <>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {SCOPES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => setScope(s.value)}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition",
-                  scope === s.value
-                    ? "bg-brand-gradient text-white"
-                    : "border border-brand-cream bg-white text-[#5a403e] hover:bg-brand-cream/30",
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-            <div className="relative ml-auto">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Table, customer, item, staff or order id…"
-                className="w-64 pl-9"
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <PillTabs label="Period" value={scope} onChange={setScope} options={SCOPES} />
+            <p className="text-sm text-ds-text3">{activeScope?.hint}</p>
           </div>
 
           {byTable.isError ? (
-            <p className="text-sm text-brand-maroon">
+            <p className={oc.errNote}>
               Failed to load tables: {byTable.error.message}
             </p>
           ) : null}
 
-          <p className="text-xs text-muted-foreground">{activeScope?.hint}</p>
-
-          <div className="space-y-3">
-            {byTable.isLoading ? (
-              <div className="h-20 animate-pulse rounded-2xl bg-brand-cream/40" />
-            ) : groups.length === 0 ? (
-              <div className="rounded-2xl border border-brand-cream/60 bg-white py-14 text-center text-sm text-muted-foreground">
-                {scope === "active"
-                  ? "No tables are active right now."
-                  : "No dine-in orders match this filter."}
+          {byTable.isLoading ? (
+            <div className={oc.grid}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-[220px] animate-pulse rounded-[20px] bg-ds-n75" />
+              ))}
+            </div>
+          ) : groups.length === 0 ? (
+            <OEmpty icon={UtensilsCrossed}>
+              {scope === "active"
+                ? "No tables are active right now."
+                : "No dine-in orders match this filter."}
+            </OEmpty>
+          ) : (
+            <OSection>
+              <OSectionHead title={activeScope?.label ?? "Tables"} count={groups.length} />
+              <div className={oc.grid}>
+                {groups.map((group) => {
+                  const key = String(group.tableId ?? group.tableNumber);
+                  return (
+                    <TableGroup
+                      key={key}
+                      group={group}
+                      expanded={Boolean(expanded[key])}
+                      onToggle={() => setExpanded((e) => ({ ...e, [key]: !e[key] }))}
+                      onView={setDetail}
+                      onViewBill={(orderId) => navigate(`/bill?orderId=${orderId}`)}
+                    />
+                  );
+                })}
               </div>
-            ) : (
-              groups.map((group) => {
-                const key = String(group.tableId ?? group.tableNumber);
-                return (
-                  <TableGroup
-                    key={key}
-                    group={group}
-                    expanded={Boolean(expanded[key])}
-                    onToggle={() => setExpanded((e) => ({ ...e, [key]: !e[key] }))}
-                    onView={setDetail}
-                    onViewBill={(orderId) => navigate(`/bill?orderId=${orderId}`)}
-                  />
-                );
-              })
-            )}
-          </div>
+            </OSection>
+          )}
         </>
       ) : (
         <>
           {flat.isError ? (
-            <p className="text-sm text-brand-maroon">Failed to load: {flat.error.message}</p>
+            <p className={oc.errNote}>Failed to load: {flat.error.message}</p>
           ) : null}
 
-          <div className="flex flex-wrap gap-1.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f.value || "all"}
-                type="button"
-                onClick={() => { setStatus(f.value); setPage(1); }}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition",
-                  status === f.value
-                    ? "bg-brand-gradient text-white"
-                    : "border border-brand-cream bg-white text-[#5a403e] hover:bg-brand-cream/30",
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <p className="text-sm text-ds-text3">
+            {flat.data ? plural(flat.data.total, "order", "orders") : "Orders"}
+          </p>
 
-          <Card>
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 pb-4">
-              <h2 className="text-base font-bold">
-                {flat.data ? `${flat.data.total} orders` : "Orders"}
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={type}
-                  onChange={(e) => { setType(e.target.value); setPage(1); }}
-                  className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
-                >
-                  {TYPES.map((t) => (
-                    <option key={t.value || "all"} value={t.value}>{t.label}</option>
+          {visible.length === 0 ? (
+            flat.isLoading ? (
+              <div className={oc.grid}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-[260px] animate-pulse rounded-[20px] bg-ds-n75" />
+                ))}
+              </div>
+            ) : (
+              <OEmpty icon={Search}>No orders match these filters.</OEmpty>
+            )
+          ) : (
+            sections.map((sec) => (
+              <OSection key={sec.key} tone={sec.tone}>
+                <OSectionHead title={sec.title} count={sec.orders.length} tone={sec.tone} />
+                <div className={oc.grid}>
+                  {sec.orders.map((order) => (
+                    <OrderCard
+                      key={order._id}
+                      order={order}
+                      onView={setDetail}
+                      onViewBill={() => navigate(`/bill?orderId=${order._id}`)}
+                    />
                   ))}
-                </select>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filter this page…"
-                    className="w-56 pl-9"
-                  />
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-brand-cream/60">
-                      <TableHead>Order</TableHead>
-                      <TableHead>Table</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Items</TableHead>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Taken by</TableHead>
-                      <TableHead>Placed</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visible.map((order) => (
-                      <OrderRow
-                        key={order._id}
-                        order={order}
-                        onView={setDetail}
-                        onViewBill={() => navigate(`/bill?orderId=${order._id}`)}
-                      />
-                    ))}
-                    {visible.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
-                          {flat.isLoading ? "Loading orders…" : "No orders match these filters."}
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+              </OSection>
+            ))
+          )}
 
           {flat.data && flat.data.pages > 1 ? (
             <div className="flex items-center justify-center gap-3">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-ds-text3">
                 Page {flat.data.page} of {flat.data.pages}
               </span>
               <Button

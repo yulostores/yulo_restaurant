@@ -3,7 +3,9 @@
 // of active/scheduled/expired offers (PRD §17).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft, CalendarDays, Check, Copy, ImagePlus, Pencil, Search, Tag, TicketPercent, Trash2, X,
+} from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import {
@@ -18,7 +20,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,16 +30,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { offerStatus } from "@/lib/offerStatus";
 
 const DESCRIPTION_MAX = 300;
 // The server's limits (OFFER_LIMITS in controllers/owner/discount.controller.js).
@@ -75,17 +70,8 @@ const APPLICABLE = [
 // The API models exactly two states: draft and active.
 const STATUS_VARIANT = { active: "ok", draft: "muted", scheduled: "info", expired: "muted" };
 
-// What the owner should read in the Status column. "active" only means published: an offer
-// starting next week showed ACTIVE today, and one whose end date had passed still did too.
-export function offerStatus(offer, at = Date.now()) {
-  if (offer.status === "draft") return { key: "draft", label: "Draft" };
-  if (offer.status === "expired") return { key: "expired", label: "Ended" };
-  const start = offer.startDate ? new Date(offer.startDate).getTime() : null;
-  const end = offer.endDate ? new Date(offer.endDate).getTime() : null;
-  if (end !== null && end < at) return { key: "expired", label: "Ended" };
-  if (start !== null && start > at) return { key: "scheduled", label: "Scheduled" };
-  return { key: "active", label: "Active" };
-}
+// offerStatus lives in lib so the dashboard can use it without loading this screen.
+export { offerStatus };
 
 const EMPTY = {
   name: "",
@@ -121,15 +107,6 @@ function discountLabel(offer) {
   if (type === "free_item") return offer.freeItemName ? `Free ${offer.freeItemName}` : "Free Item";
   if (type === "tablewise") return `₹${value} Off · Tables`;
   return "—";
-}
-
-// Same two shapes: the form's validFrom / validTo, or a saved offer's startDate / endDate.
-function validityLabel(offer) {
-  offer = { validFrom: offer.validFrom ?? offer.startDate, validTo: offer.validTo ?? offer.endDate };
-  if (!offer.validFrom && !offer.validTo) return "—";
-  const fmt = (v) =>
-    v ? new Date(v).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
-  return `${fmt(offer.validFrom)} – ${fmt(offer.validTo)}`;
 }
 
 const FIELD_LABELS = {
@@ -170,17 +147,18 @@ function toDateInput(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// Toggle chip used for offer type, discount type, and applicable-for.
-function Pill({ active, onClick, children, className }) {
+// `.of-chip` toggle, used for discount type and applicable-for.
+function Chip({ active, onClick, children, className }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "rounded-full px-4 py-2 text-sm font-medium transition",
+        "h-10 rounded-xl border px-4 text-sm font-semibold transition-colors active:scale-[.98]",
         active
-          ? "bg-brand-gradient text-white"
-          : "border border-brand-cream bg-white text-[#5a403e] hover:bg-brand-cream/30",
+          ? "border-ds-p500 bg-ds-p500 text-white hover:border-ds-p700 hover:bg-ds-p700"
+          : "border-ds-border bg-ds-n0 text-ds-text2 hover:bg-ds-n75 hover:text-ds-text",
         className,
       )}
     >
@@ -188,6 +166,40 @@ function Pill({ active, onClick, children, className }) {
     </button>
   );
 }
+
+// `.m-field`: label row (with an optional right-hand hint or counter), the control, help text.
+function Field({ label, htmlFor, hint, help, className, children }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
+      {label || hint ? (
+        <div className="flex items-end justify-between gap-2">
+          {label ? (
+            <Label htmlFor={htmlFor} className="font-semibold leading-[1.3]">{label}</Label>
+          ) : <span />}
+          {hint ? <span className="text-xs text-ds-text3 tabular-nums">{hint}</span> : null}
+        </div>
+      ) : null}
+      {children}
+      {help ? <p className="-mt-1 text-sm text-ds-text3">{help}</p> : null}
+    </div>
+  );
+}
+
+const cardTitle = "text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text";
+
+// "Your offers" row copy: type, applicability and a day-month-year date.
+const typeName = (t) => DISCOUNT_TYPES.find((d) => d.value === t)?.label ?? "Offer";
+const APPLICABLE_TEXT = { dine_in: "Dine-in", delivery: "Delivery", both: "Dine-in & delivery" };
+const dayLabel = (v) =>
+  v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+// The list's underline tabs; "Inactive" is what offerStatus calls expired (Ended).
+const LIST_TABS = [
+  { value: "all",       label: "All" },
+  { value: "active",    label: "Active" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "expired",   label: "Inactive" },
+];
 
 // The endpoint accepts JPEG/PNG/WebP up to 2MB (middleware/upload.js on the server).
 // Checking here too turns a rejected 400 into an inline message before the round trip.
@@ -233,15 +245,15 @@ function ImageDropzone({ preview, hasFile, onSelect, onClear, onError }) {
 
   if (preview) {
     return (
-      <div className="relative h-28 overflow-hidden rounded-xl border border-brand-cream">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-ds-n75">
         <img src={preview} alt="Offer artwork" className="h-full w-full object-cover" />
-        <div className="absolute right-2 top-2 flex gap-2">
-          <label className="cursor-pointer rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#5a403e] hover:bg-white">
+        <div className="absolute right-3 top-3 flex gap-2">
+          <label className="inline-flex h-8 cursor-pointer items-center rounded-full bg-ds-n0/90 px-3 text-xs font-semibold text-ds-text shadow-e1 transition-colors focus-within:ring-2 focus-within:ring-ds-p500 hover:bg-ds-n0 hover:text-ds-p700">
             Replace
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 accept(e.target.files?.[0]);
                 e.target.value = "";
@@ -252,10 +264,10 @@ function ImageDropzone({ preview, hasFile, onSelect, onClear, onError }) {
             <button
               type="button"
               onClick={() => { onError(""); onClear(); }}
-              className="grid h-7 w-7 place-items-center rounded-full bg-white/90 text-[#5a403e] hover:bg-white"
+              className="grid h-8 w-8 place-items-center rounded-full bg-ds-n0/90 text-ds-text shadow-e1 transition-colors hover:bg-ds-e100 hover:text-ds-e700"
               aria-label="Remove image"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           ) : null}
         </div>
@@ -273,17 +285,17 @@ function ImageDropzone({ preview, hasFile, onSelect, onClear, onError }) {
         accept(e.dataTransfer.files?.[0]);
       }}
       className={cn(
-        "flex h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed bg-[#FCFAF7] text-center text-muted-foreground hover:border-brand-orange/50",
-        dragging ? "border-brand-orange bg-brand-orange/5" : "border-[#E2DFDE]",
+        "flex h-[120px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl px-4 text-center text-ds-text transition-colors focus-within:border-ds-p500 hover:border-ds-p400 hover:bg-ds-p50",
+        dragging ? "border-2 border-solid border-ds-p400 bg-ds-p50" : "border border-dashed border-ds-border bg-ds-n25",
       )}
     >
       <ImagePlus className="h-5 w-5" />
-      <span className="text-sm">Click to upload or drag and drop</span>
-      <span className="text-xs">PNG, JPG up to 2MB</span>
+      <span className="text-base font-medium leading-normal text-ds-text2">Click to upload or drag and drop</span>
+      <span className="text-sm leading-snug text-ds-text3">PNG, JPG up to 2MB · 16:9, 1200 × 675 px works best</span>
       <input
         type="file"
         accept="image/png,image/jpeg,image/webp"
-        className="hidden"
+        className="sr-only"
         onChange={(e) => {
           accept(e.target.files?.[0]);
           e.target.value = "";
@@ -296,7 +308,7 @@ function ImageDropzone({ preview, hasFile, onSelect, onClear, onError }) {
 function RupeeInput({ id, value, onChange, placeholder }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+      <span className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-base text-ds-text2">
         ₹
       </span>
       <Input
@@ -309,7 +321,7 @@ function RupeeInput({ id, value, onChange, placeholder }) {
           onChange(e);
         }}
         placeholder={placeholder}
-        className="pl-7"
+        className="pl-7 tabular-nums owner:pl-10"
       />
     </div>
   );
@@ -323,34 +335,37 @@ function CheckList({ options, selected, onChange, searchable = false, empty }) {
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
 
   return (
-    <div className="space-y-2 rounded-xl border border-brand-cream bg-white p-3">
+    <div className="space-y-2 rounded-2xl border border-ds-border bg-ds-n0 p-3">
       {searchable && (
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items..." />
       )}
       <div className="max-h-56 space-y-0.5 overflow-y-auto">
         {options.length === 0 ? (
-          <p className="py-3 text-center text-sm text-muted-foreground">{empty}</p>
+          <p className="py-3 text-center text-sm text-ds-text3">{empty}</p>
         ) : shown.length === 0 ? (
-          <p className="py-3 text-center text-sm text-muted-foreground">No matches.</p>
+          <p className="py-3 text-center text-sm text-ds-text3">No matches.</p>
         ) : (
           shown.map((o) => (
             <label
               key={o.id}
-              className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-brand-cream/30"
+              className={cn(
+                "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-ds-text transition-colors hover:bg-ds-n75",
+                selected.includes(o.id) && "bg-ds-p50",
+              )}
             >
               <input
                 type="checkbox"
                 checked={selected.includes(o.id)}
                 onChange={() => toggle(o.id)}
-                className="h-4 w-4 accent-[#E8590C]"
+                className="h-4 w-4 accent-[var(--primary-500)]"
               />
               <span className="flex-1 truncate">{o.label}</span>
-              {o.hint ? <span className="text-xs text-muted-foreground">{o.hint}</span> : null}
+              {o.hint ? <span className="text-xs text-ds-text3">{o.hint}</span> : null}
             </label>
           ))
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{selected.length} selected</p>
+      <p className="text-xs text-ds-text3">{selected.length} selected</p>
     </div>
   );
 }
@@ -369,6 +384,7 @@ export default function Offers() {
 
   const [form, setForm]               = useState(EMPTY);
   const [search, setSearch]           = useState("");
+  const [tab, setTab]                 = useState("all");
   const [error, setError]             = useState("");
   const [editingOffer, setEditingOffer] = useState(null);
   const [editForm, setEditForm]       = useState(null);
@@ -661,24 +677,37 @@ export default function Offers() {
 
   const saving = createMutation.isPending || updateMutation.isPending;
 
-  // The drafts panel already lists drafts — this table shows published offers.
+  // The drafts panel already lists drafts — this list shows published offers, filtered by
+  // the status tab and the search box.
+  const published = useMemo(() => offers.filter((o) => o.status !== "draft"), [offers]);
+  const tabCounts = useMemo(() => {
+    const counts = { all: published.length, active: 0, scheduled: 0, expired: 0 };
+    for (const o of published) counts[offerStatus(o).key] = (counts[offerStatus(o).key] ?? 0) + 1;
+    return counts;
+  }, [published]);
   const visible = useMemo(
     () =>
-      offers.filter(
+      published.filter(
         (o) =>
-          o.status !== "draft" &&
+          (tab === "all" || offerStatus(o).key === tab) &&
           (o.offerName ?? "").toLowerCase().includes(search.toLowerCase()),
       ),
-    [offers, search],
+    [published, search, tab],
   );
 
   if (isLoading) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">Loading offers…</p>
+        <p className="text-sm text-ds-text3">Loading offers…</p>
       </DashboardLayout>
     );
   }
+
+  const errorBanner = error ? (
+    <p role="alert" className="rounded-2xl bg-ds-e100 px-4 py-3 text-sm font-medium text-ds-e700">
+      {error}
+    </p>
+  ) : null;
 
   /* ── Edit view ── */
   if (editingOffer && editForm) {
@@ -688,35 +717,31 @@ export default function Offers() {
         <button
           type="button"
           onClick={cancelEdit}
-          className="flex items-center gap-1.5 text-sm font-medium text-brand-orange hover:underline"
+          className="flex w-fit items-center gap-1.5 text-sm font-semibold text-ds-p700 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Program Overview
         </button>
 
-        <div>
-          <h1 className="text-2xl font-bold">Edit coupons and offers</h1>
-          <p className="text-sm text-muted-foreground">
-            Configure rewards and visit requirements for this specific milestone.
-          </p>
-        </div>
+        {errorBanner}
 
-        {error ? <p className="text-sm text-brand-maroon">{error}</p> : null}
+        <Card className="flex max-w-[760px] flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className={cardTitle}>Edit coupons and offers</h2>
+            <p className="text-sm text-ds-text3">
+              Configure rewards and visit requirements for this specific milestone.
+            </p>
+          </div>
 
-        <Card>
-          <CardContent className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
-            {/* Offer Name — full width */}
-            <div className="col-span-full space-y-1.5">
-              <label htmlFor="offer-offer-name" className="text-sm font-medium text-[#24190f]">Offer Name</label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Offer Name" htmlFor="offer-offer-name" className="col-span-full">
               <Input id="offer-offer-name"
                 value={editForm.name}
                 onChange={(e) => setEF({ name: e.target.value })}
                 placeholder="Welcome Drink"
               />
-            </div>
+            </Field>
 
-            {/* Reward Type */}
-            <div className="space-y-1.5">
-              <label htmlFor="offer-reward-type" className="text-sm font-medium text-[#24190f]">Reward Type</label>
+            <Field label="Reward Type" htmlFor="offer-reward-type">
               <Select value={editForm.discountType} onValueChange={(v) => setEF({ discountType: v })}>
                 <SelectTrigger id="offer-reward-type" className="focus:ring-0 focus:ring-offset-0">
                   <SelectValue />
@@ -727,43 +752,35 @@ export default function Offers() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
-            {/* Minimum Order Value */}
-            <div className="space-y-1.5">
-              <label htmlFor="offer2-minimum-order-value" className="text-sm font-medium text-[#24190f]">Minimum Order Value</label>
+            <Field label="Minimum Order Value" htmlFor="offer2-minimum-order-value" hint="Optional">
               <RupeeInput id="offer2-minimum-order-value"
                 value={editForm.minOrder}
                 onChange={(e) => setEF({ minOrder: e.target.value })}
                 placeholder="300"
               />
-            </div>
+            </Field>
 
-            {/* Start Date */}
-            <div className="space-y-1.5">
-              <label htmlFor="offer-start-date" className="text-sm font-medium text-[#24190f]">Start Date</label>
+            <Field label="Start Date" htmlFor="offer-start-date">
               <Input id="offer-start-date"
                 type="date"
                 value={editForm.validFrom}
                 {...YEAR_BOUNDS}
                 onChange={(e) => setEF({ validFrom: yearSafe(e.target.value, editForm.validFrom) })}
               />
-            </div>
+            </Field>
 
-            {/* End Date */}
-            <div className="space-y-1.5">
-              <label htmlFor="offer-end-date" className="text-sm font-medium text-[#24190f]">End Date</label>
+            <Field label="End Date" htmlFor="offer-end-date">
               <Input id="offer-end-date"
                 type="date"
                 value={editForm.validTo}
                 {...YEAR_BOUNDS}
                 onChange={(e) => setEF({ validTo: yearSafe(e.target.value, editForm.validTo) })}
               />
-            </div>
+            </Field>
 
-            {/* Offer Image — full width */}
-            <div className="col-span-full space-y-1.5">
-              <label className="text-sm font-medium text-[#24190f]">Offer Image</label>
+            <Field label="Offer Image" hint="Optional" className="col-span-full">
               <ImageDropzone
                 preview={editImagePreview || editForm.imageUrl}
                 hasFile={!!editForm.image}
@@ -771,14 +788,14 @@ export default function Offers() {
                 onClear={() => setEF({ image: null })}
                 onError={setError}
               />
-            </div>
+            </Field>
 
-            {/* Description — full width */}
-            <div className="col-span-full space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="offer-description" className="text-sm font-medium text-[#24190f]">Description</label>
-                <span className="text-xs text-muted-foreground">{editForm.description.length}/{DESCRIPTION_MAX}</span>
-              </div>
+            <Field
+              label="Description"
+              htmlFor="offer-description"
+              hint={`${editForm.description.length}/${DESCRIPTION_MAX}`}
+              className="col-span-full"
+            >
               <Textarea id="offer-description"
                 value={editForm.description}
                 onChange={(e) => setEF({ description: e.target.value.slice(0, DESCRIPTION_MAX) })}
@@ -786,544 +803,547 @@ export default function Offers() {
                 rows={4}
                 placeholder="Describe the offer for your customers…"
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Footer actions */}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => requestDelete(editingOffer)}
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand-maroon"
-          >
-            <Trash2 className="h-4 w-4" /> Delete
-          </button>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={cancelEdit} className="focus-visible:ring-0">
-              Cancel
-            </Button>
-            <Button
-              onClick={saveEdit}
-              disabled={saving}
-              className="bg-brand-gradient px-6 text-white hover:brightness-105"
-            >
-              {saving ? "Saving…" : "Save Changes"}
-            </Button>
+            </Field>
           </div>
-        </div>
+
+          {/* Footer actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ds-n200 pt-4">
+            <Button
+              variant="ghost"
+              onClick={() => requestDelete(editingOffer)}
+              className="text-ds-e700 owner:text-ds-e700 hover:bg-ds-e100 owner:hover:bg-ds-e100 owner:hover:text-ds-e700"
+            >
+              <Trash2 className="h-4 w-4" /> Delete
+            </Button>
+            <div className="flex gap-3">
+              <Button variant="secondary" onClick={cancelEdit}>
+                Cancel
+              </Button>
+              <Button onClick={saveEdit} disabled={saving}>
+                {saving ? "Saving…" : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </Card>
         {confirmDialog}
       </DashboardLayout>
     );
   }
 
+  const previewImage = formImagePreview || form.imageUrl;
+  const hasDiscount = form.discountType === "free_item" || !!form.discountValue;
+  const previewSummary = [
+    typeName(form.discountType),
+    APPLICABLE.find((a) => a.value === form.applicableFor)?.label,
+    form.validFrom ? `From ${dayLabel(`${form.validFrom}T00:00:00`)}` : null,
+    form.validTo ? `To ${dayLabel(`${form.validTo}T00:00:00`)}` : null,
+  ].filter(Boolean).join(" · ");
+
   return (
     <DashboardLayout>
-      <div>
-        <h1 className="text-2xl font-bold">Offers &amp; Coupons</h1>
-        <p className="text-sm text-muted-foreground">
-          Create promotions, reward loyal customers, and increase repeat purchases.
-        </p>
-      </div>
+      <p className="-mt-2 text-sm text-ds-text2">
+        Create promotions, reward loyal customers, and increase repeat purchases.
+      </p>
 
-      {error ? <p className="text-sm text-brand-maroon">{error}</p> : null}
+      {errorBanner}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
         {/* Builder */}
-        <div className="space-y-5">
-          <Card>
-            <CardHeader className="pb-4">
-              <h2 className="text-base font-bold">Create Offer / Coupon</h2>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-2">
-                <Label>Offer Type</Label>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { value: "coupon", title: "Coupon", note: "Requires code at checkout" },
-                    { value: "automatic", title: "Automatic", note: "Applies to all eligible orders" },
-                  ].map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => set({ type: opt.value })}
-                      className={cn(
-                        "rounded-xl border p-3 text-left transition",
-                        form.type === opt.value
-                          ? "border-brand-orange bg-brand-orange/5"
-                          : "border-brand-cream bg-white hover:bg-brand-cream/20",
-                      )}
-                    >
-                      <p className="text-sm font-bold">{opt.title}</p>
-                      <p className="text-xs text-muted-foreground">{opt.note}</p>
-                    </button>
-                  ))}
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className={cardTitle}>Create offer / coupon</h2>
+
+            <Field label="Offer type">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { value: "coupon", title: "Coupon", note: "Requires code at checkout" },
+                  { value: "automatic", title: "Automatic", note: "Applies to all eligible orders" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={form.type === opt.value}
+                    onClick={() => set({ type: opt.value })}
+                    className={cn(
+                      "rounded-2xl border p-3 text-left transition-colors active:scale-[.98]",
+                      form.type === opt.value
+                        ? "border-ds-p500 bg-ds-p50"
+                        : "border-ds-border bg-ds-n0 hover:bg-ds-n75",
+                    )}
+                  >
+                    <p className={cn("text-sm font-semibold", form.type === opt.value ? "text-ds-p700" : "text-ds-text")}>
+                      {opt.title}
+                    </p>
+                    <p className="text-xs text-ds-text3">{opt.note}</p>
+                  </button>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="Offer name" htmlFor="offer-offer-name-2" hint={`${form.name.length}/${NAME_MAX}`}>
+              <Input id="offer-offer-name-2"
+                value={form.name}
+                onChange={(e) => set({ name: e.target.value })}
+                placeholder="e.g. Weekend Mandi Feast"
+              />
+            </Field>
+
+            {form.type === "coupon" ? (
+              <Field label="Coupon code" htmlFor="offer-coupon-code" help="Letters, numbers, - and _ only">
+                <div className="relative">
+                  <Input id="offer-coupon-code"
+                    value={form.code}
+                    onChange={(e) => set({ code: e.target.value.toUpperCase() })}
+                    placeholder="e.g. MANDI20"
+                    className="pr-10 font-medium owner:pr-14"
+                  />
+                  <button
+                    type="button"
+                    onClick={copyCode}
+                    disabled={!form.code.trim()}
+                    aria-label="Copy coupon code"
+                    className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ds-n500 transition-colors hover:bg-ds-p50 hover:text-ds-p700 active:scale-[.94] disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
                 </div>
-              </div>
+              </Field>
+            ) : null}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="offer-offer-name-2">Offer Name</Label>
-                <Input id="offer-offer-name-2"
-                  value={form.name}
-                  onChange={(e) => set({ name: e.target.value })}
-                  placeholder="Summer Sundae Special"
-                />
-              </div>
+            <Field label="Offer image" hint="Optional">
+              <ImageDropzone
+                preview={previewImage}
+                hasFile={!!form.image}
+                onSelect={(file) => set({ image: file })}
+                onClear={() => set({ image: null })}
+                onError={setError}
+              />
+            </Field>
 
-              {form.type === "coupon" ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="offer-coupon-code">Coupon Code</Label>
-                  <div className="relative">
-                    <Input id="offer-coupon-code"
-                      value={form.code}
-                      onChange={(e) => set({ code: e.target.value.toUpperCase() })}
-                      placeholder="ICECREAMFREE"
-                      className="pr-10 font-mono tracking-wide"
-                    />
-                    <button
-                      type="button"
-                      onClick={copyCode}
-                      disabled={!form.code.trim()}
-                      aria-label="Copy coupon code"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-brand-orange disabled:opacity-40"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="space-y-1.5">
-                <Label>Offer Image</Label>
-                <ImageDropzone
-                  preview={formImagePreview || form.imageUrl}
-                  hasFile={!!form.image}
-                  onSelect={(file) => set({ image: file })}
-                  onClear={() => set({ image: null })}
-                  onError={setError}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="offer-description-2">Description</Label>
-                  <span className="text-xs text-muted-foreground">{form.description.length}/{DESCRIPTION_MAX}</span>
-                </div>
-                <Textarea id="offer-description-2"
-                  value={form.description}
-                  onChange={(e) => set({ description: e.target.value.slice(0, DESCRIPTION_MAX) })}
-                  maxLength={DESCRIPTION_MAX}
-                  placeholder="Enjoy our signature gourmet sundae on the house with any ₹300 purchase."
-                />
-              </div>
-            </CardContent>
+            <Field
+              label="Description"
+              htmlFor="offer-description-2"
+              hint={`${form.description.length}/${DESCRIPTION_MAX}`}
+            >
+              <Textarea id="offer-description-2"
+                value={form.description}
+                onChange={(e) => set({ description: e.target.value.slice(0, DESCRIPTION_MAX) })}
+                maxLength={DESCRIPTION_MAX}
+                className="h-[88px] resize-none"
+                placeholder="e.g. 20% off any mandi platter on Saturdays and Sundays."
+              />
+            </Field>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-4">
-              <h2 className="text-base font-bold">Discount Configuration</h2>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-2">
-                <Label>Discount Type</Label>
-                <div className="flex flex-wrap gap-2">
-                  {DISCOUNT_TYPES.map((d) => (
-                    <Pill key={d.value} active={form.discountType === d.value} onClick={() => set({ discountType: d.value })}>
-                      {d.label}
-                    </Pill>
-                  ))}
-                </div>
-              </div>
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className={cardTitle}>Discount configuration</h2>
 
-              {/* Percentage */}
-              {form.discountType === "percentage" && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-discount">Discount (%)</Label>
+            <Field label="Discount type">
+              <div className="flex flex-wrap gap-2">
+                {DISCOUNT_TYPES.map((d) => (
+                  <Chip key={d.value} active={form.discountType === d.value} onClick={() => set({ discountType: d.value })}>
+                    {d.label}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+
+            {/* Percentage */}
+            {form.discountType === "percentage" && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Discount (%)" htmlFor="offer-discount">
+                  <div className="relative">
                     <Input id="offer-discount"
                       inputMode="decimal"
                       maxLength={7}
                       value={form.discountValue}
                       onChange={(e) => set({ discountValue: limitedNumber(e.target.value) })}
-                      placeholder="20"
+                      placeholder="e.g. 20"
+                      className="pr-10 tabular-nums owner:pr-10"
                     />
+                    <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-base text-ds-text2">%</span>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer2-minimum-order-value-2">Minimum Order Value</Label>
-                    <RupeeInput id="offer2-minimum-order-value-2"
-                      value={form.minOrder}
-                      onChange={(e) => set({ minOrder: e.target.value })}
-                      placeholder="300"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Flat Amount */}
-              {form.discountType === "flat_amount" && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-offer-name-3">Offer Name</Label>
-                    <Input id="offer-offer-name-3"
-                      value={form.discountName}
-                      onChange={(e) => set({ discountName: e.target.value })}
-                      placeholder="₹ 100 OFF Weekend Deal"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer2-discount-amount">Discount amount</Label>
-                    <RupeeInput id="offer2-discount-amount"
-                      value={form.discountValue}
-                      onChange={(e) => set({ discountValue: e.target.value })}
-                      placeholder="100"
-                    />
-                  </div>
-                  <div className="col-span-full space-y-1.5">
-                    <Label htmlFor="offer-item-applicability">Item Applicability</Label>
-                    <Select
-                      value={form.itemApplicability}
-                      onValueChange={(v) => set({ itemApplicability: v })}
-                    >
-                      <SelectTrigger id="offer-item-applicability" className="focus:ring-0 focus:ring-offset-0">
-                        <SelectValue placeholder="Select applicability" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="entire_menu">Entire Menu</SelectItem>
-                        <SelectItem value="categories">Categories</SelectItem>
-                        <SelectItem value="specific_items">Specific Items</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {form.itemApplicability === "categories" && (
-                    <div className="col-span-full space-y-1.5">
-                      <Label>Select Categories</Label>
-                      <CheckList
-                        options={categories.map((c) => ({ id: c._id, label: c.name }))}
-                        selected={form.applicableCategories}
-                        onChange={(ids) => set({ applicableCategories: ids })}
-                        empty="You haven't created any categories yet."
-                      />
-                    </div>
-                  )}
-                  {form.itemApplicability === "specific_items" && (
-                    <div className="col-span-full space-y-1.5">
-                      <Label>Select Items</Label>
-                      <CheckList
-                        searchable
-                        options={items.map((i) => ({
-                          id: i._id,
-                          label: i.name,
-                          hint: categories.find((c) => c._id === i.categoryId)?.name,
-                        }))}
-                        selected={form.applicableItems}
-                        onChange={(ids) => set({ applicableItems: ids })}
-                        empty="No menu items yet."
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Free Item */}
-              {form.discountType === "free_item" && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-select-item">Select Item</Label>
-                    <Input id="offer-select-item"
-                      value={form.item}
-                      onChange={(e) => set({ item: e.target.value })}
-                      placeholder="Gourmet Sundae"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer2-minimum-order-value-3">Minimum Order Value</Label>
-                    <RupeeInput id="offer2-minimum-order-value-3"
-                      value={form.minOrder}
-                      onChange={(e) => set({ minOrder: e.target.value })}
-                      placeholder="30"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Tablewise offer */}
-              {form.discountType === "tablewise" && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-offer-name-4">Offer Name</Label>
-                    <Input id="offer-offer-name-4"
-                      value={form.discountName}
-                      onChange={(e) => set({ discountName: e.target.value })}
-                      placeholder="₹ 100 OFF Weekend Deal"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer2-discount-amount-2">Discount amount</Label>
-                    <RupeeInput id="offer2-discount-amount-2"
-                      value={form.discountValue}
-                      onChange={(e) => set({ discountValue: e.target.value })}
-                      placeholder="100"
-                    />
-                  </div>
-                  <div className="col-span-full space-y-1.5">
-                    <Label htmlFor="offer-table-number-s">Table Number(s)</Label>
-                    <Input id="offer-table-number-s"
-                      value={form.tableNumbers}
-                      onChange={(e) => set({ tableNumbers: e.target.value })}
-                      placeholder="EX: 4, 5, 6, 7"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <Label>Validity</Label>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-start-date-2" className="text-xs text-muted-foreground">Start Date</Label>
-                    <Input id="offer-start-date-2"
-                      type="date"
-                      value={form.validFrom}
-                      {...YEAR_BOUNDS}
-                      onChange={(e) => set({ validFrom: yearSafe(e.target.value, form.validFrom) })}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="offer-end-date-2" className="text-xs text-muted-foreground">End Date</Label>
-                    <Input id="offer-end-date-2"
-                      type="date"
-                      value={form.validTo}
-                      {...YEAR_BOUNDS}
-                      onChange={(e) => set({ validTo: yearSafe(e.target.value, form.validTo) })}
-                    />
-                  </div>
-                </div>
+                </Field>
+                <Field label="Minimum order value" htmlFor="offer2-minimum-order-value-2" hint="Optional">
+                  <RupeeInput id="offer2-minimum-order-value-2"
+                    value={form.minOrder}
+                    onChange={(e) => set({ minOrder: e.target.value })}
+                    placeholder="e.g. 300"
+                  />
+                </Field>
               </div>
+            )}
 
-              <div className="space-y-2">
-                <Label>Applicable For</Label>
-                <div className="flex flex-wrap gap-2">
-                  {APPLICABLE.map((a) => (
-                    <Pill key={a.value} active={form.applicableFor === a.value} onClick={() => set({ applicableFor: a.value })}>
-                      {a.label}
-                    </Pill>
-                  ))}
-                </div>
+            {/* Flat Amount */}
+            {form.discountType === "flat_amount" && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Offer Name" htmlFor="offer-offer-name-3">
+                  <Input id="offer-offer-name-3"
+                    value={form.discountName}
+                    onChange={(e) => set({ discountName: e.target.value })}
+                    placeholder="₹ 100 OFF Weekend Deal"
+                  />
+                </Field>
+                <Field label="Discount amount" htmlFor="offer2-discount-amount">
+                  <RupeeInput id="offer2-discount-amount"
+                    value={form.discountValue}
+                    onChange={(e) => set({ discountValue: e.target.value })}
+                    placeholder="e.g. 100"
+                  />
+                </Field>
+                <Field label="Item applicability" htmlFor="offer-item-applicability" className="col-span-full">
+                  <Select
+                    value={form.itemApplicability}
+                    onValueChange={(v) => set({ itemApplicability: v })}
+                  >
+                    <SelectTrigger id="offer-item-applicability" className="focus:ring-0 focus:ring-offset-0">
+                      <SelectValue placeholder="Select applicability" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="entire_menu">Entire Menu</SelectItem>
+                      <SelectItem value="categories">Categories</SelectItem>
+                      <SelectItem value="specific_items">Specific Items</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                {form.itemApplicability === "categories" && (
+                  <Field label="Select categories" className="col-span-full">
+                    <CheckList
+                      options={categories.map((c) => ({ id: c._id, label: c.name }))}
+                      selected={form.applicableCategories}
+                      onChange={(ids) => set({ applicableCategories: ids })}
+                      empty="You haven't created any categories yet."
+                    />
+                  </Field>
+                )}
+                {form.itemApplicability === "specific_items" && (
+                  <Field label="Select items" className="col-span-full">
+                    <CheckList
+                      searchable
+                      options={items.map((i) => ({
+                        id: i._id,
+                        label: i.name,
+                        hint: categories.find((c) => c._id === i.categoryId)?.name,
+                      }))}
+                      selected={form.applicableItems}
+                      onChange={(ids) => set({ applicableItems: ids })}
+                      empty="No menu items yet."
+                    />
+                  </Field>
+                )}
               </div>
+            )}
 
-              <div className="flex justify-end gap-2 pt-1">
-                <Button
-                  variant="outline"
-                  onClick={() => setForm(EMPTY)}
-                  className="border-transparent bg-transparent text-[#5A403E] hover:bg-transparent hover:text-[#5A403E] focus-visible:ring-0"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={saveDraft}
-                  className="border-[#EFE7DD] bg-white text-[#24190F] hover:bg-white hover:text-[#24190F] focus-visible:ring-0"
-                >
-                  Save Draft
-                </Button>
-                <Button
-                  onClick={requestPublish}
-                  disabled={saving}
-                  className="bg-brand-gradient px-6 text-white hover:brightness-105"
-                >
-                  {saving ? "Publishing…" : "Publish Offer"}
-                </Button>
+            {/* Free Item */}
+            {form.discountType === "free_item" && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Select item" htmlFor="offer-select-item">
+                  <Input id="offer-select-item"
+                    value={form.item}
+                    onChange={(e) => set({ item: e.target.value })}
+                    placeholder="Gourmet Sundae"
+                  />
+                </Field>
+                <Field label="Minimum order value" htmlFor="offer2-minimum-order-value-3" hint="Optional">
+                  <RupeeInput id="offer2-minimum-order-value-3"
+                    value={form.minOrder}
+                    onChange={(e) => set({ minOrder: e.target.value })}
+                    placeholder="e.g. 30"
+                  />
+                </Field>
               </div>
-            </CardContent>
+            )}
+
+            {/* Tablewise offer */}
+            {form.discountType === "tablewise" && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Offer Name" htmlFor="offer-offer-name-4">
+                  <Input id="offer-offer-name-4"
+                    value={form.discountName}
+                    onChange={(e) => set({ discountName: e.target.value })}
+                    placeholder="₹ 100 OFF Weekend Deal"
+                  />
+                </Field>
+                <Field label="Discount amount" htmlFor="offer2-discount-amount-2">
+                  <RupeeInput id="offer2-discount-amount-2"
+                    value={form.discountValue}
+                    onChange={(e) => set({ discountValue: e.target.value })}
+                    placeholder="e.g. 100"
+                  />
+                </Field>
+                <Field label="Table number(s)" htmlFor="offer-table-number-s" className="col-span-full">
+                  <Input id="offer-table-number-s"
+                    value={form.tableNumbers}
+                    onChange={(e) => set({ tableNumbers: e.target.value })}
+                    placeholder="EX: 4, 5, 6, 7"
+                  />
+                </Field>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-semibold leading-[1.3] text-ds-text">Validity</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="From" htmlFor="offer-start-date-2">
+                  <Input id="offer-start-date-2"
+                    type="date"
+                    value={form.validFrom}
+                    {...YEAR_BOUNDS}
+                    onChange={(e) => set({ validFrom: yearSafe(e.target.value, form.validFrom) })}
+                  />
+                </Field>
+                <Field label="To" htmlFor="offer-end-date-2">
+                  <Input id="offer-end-date-2"
+                    type="date"
+                    value={form.validTo}
+                    {...YEAR_BOUNDS}
+                    onChange={(e) => set({ validTo: yearSafe(e.target.value, form.validTo) })}
+                  />
+                </Field>
+              </div>
+            </div>
+
+            <Field label="Applicable for">
+              <div className="flex flex-wrap gap-2">
+                {APPLICABLE.map((a) => (
+                  <Chip key={a.value} active={form.applicableFor === a.value} onClick={() => set({ applicableFor: a.value })}>
+                    {a.label}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+
+            <div className="flex flex-wrap items-center gap-3 border-t border-ds-n200 pt-4">
+              <Button size="lg" onClick={requestPublish} disabled={saving}>
+                <Check className="h-4 w-4" />
+                {saving ? "Publishing…" : "Publish Offer"}
+              </Button>
+              <Button variant="outline" onClick={saveDraft}>
+                Save draft
+              </Button>
+              <Button variant="ghost" onClick={() => setForm(EMPTY)}>
+                Cancel
+              </Button>
+            </div>
           </Card>
         </div>
 
-        {/* Live preview */}
-        <div>
-          <Card className="sticky top-6 overflow-hidden">
-            <CardHeader className="pb-3">
-              <h2 className="text-base font-bold">Live Preview</h2>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {/* Real-time form preview */}
-              <div className="overflow-hidden rounded-2xl border border-dashed border-brand-orange/50">
-                {formImagePreview || form.imageUrl ? (
-                  <img
-                    src={formImagePreview || form.imageUrl}
-                    alt="Offer artwork"
-                    className="h-32 w-full object-cover"
-                  />
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* Live preview */}
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className={cardTitle}>Live preview</h2>
+
+            <div className="overflow-hidden rounded-2xl border border-ds-p700 bg-ds-n0">
+              <div className="grid aspect-video place-items-center overflow-hidden bg-ds-p700 text-ds-n0">
+                {previewImage ? (
+                  <img src={previewImage} alt="Offer artwork" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="grid h-32 place-items-center bg-gradient-to-br from-brand-saffron to-brand-red text-white">
-                    <ImagePlus className="h-7 w-7 opacity-80" />
-                  </div>
+                  <ImagePlus className="h-7 w-7" />
                 )}
-                <div className="space-y-2 p-4">
-                  <p className="text-lg font-extrabold uppercase text-brand-red">
-                    {form.name || "Your offer title"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {form.description || "Offer description appears here for customers."}
-                  </p>
-                  <div className="flex items-center justify-between border-t border-dashed border-brand-cream pt-2.5">
-                    <span className="font-mono text-sm font-bold tracking-wider text-brand-orange">
-                      {form.type === "coupon" ? form.code || "CODE" : "AUTO-APPLIED"}
-                    </span>
-                    {form.minOrder ? (
-                      <span className="text-xs text-muted-foreground">Min. order ₹{form.minOrder}</span>
-                    ) : null}
-                  </div>
+              </div>
+              <div className="flex flex-col gap-2 p-4">
+                <p className={cn(
+                  "break-words text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-p700",
+                  !form.name && "opacity-70",
+                )}>
+                  {form.name || "Your offer title"}
+                </p>
+                <p className="text-base font-semibold leading-normal text-ds-text">
+                  {hasDiscount
+                    ? discountLabel({ discountType: form.discountType, discountValue: form.discountValue })
+                    : "Set a discount to see it here"}
+                </p>
+                <p className={cn("break-words text-base leading-normal text-ds-text2", !form.description && "opacity-70")}>
+                  {form.description || "Offer description appears here for customers."}
+                </p>
+                <div className="h-px bg-ds-n200" />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold tracking-[0.02em] text-ds-p700">
+                    <Tag className="h-4 w-4" />
+                    {form.type === "coupon" ? form.code || "CODE" : "AUTO-APPLIED"}
+                  </span>
+                  {form.minOrder ? (
+                    <span className="text-xs text-ds-text3">Min. order ₹{form.minOrder}</span>
+                  ) : null}
                 </div>
               </div>
-              <p className="text-center text-xs text-muted-foreground">
-                {discountLabel({ discountType: form.discountType, discountValue: form.discountValue || 0 })} ·{" "}
-                {APPLICABLE.find((a) => a.value === form.applicableFor)?.label}
-              </p>
+            </div>
+            <p className="text-center text-sm leading-snug text-ds-text3">{previewSummary}</p>
 
-              {/* Saved drafts */}
-              {drafts.length > 0 ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <div className="h-px flex-1 bg-brand-cream/70" />
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                      Saved Drafts ({drafts.length})
-                    </span>
-                    <div className="h-px flex-1 bg-brand-cream/70" />
-                  </div>
+            {/* Saved drafts */}
+            {drafts.length > 0 ? (
+              <div className="flex flex-col gap-2 rounded-xl bg-ds-n25 p-3">
+                <span className="text-xs font-medium text-ds-text3">Saved drafts ({drafts.length})</span>
+                <div className="flex flex-wrap gap-2">
                   {drafts.map((draft) => (
                     <div
                       key={draft._id}
-                      className="overflow-hidden rounded-xl border border-brand-cream bg-white"
+                      className="inline-flex h-10 max-w-full items-center rounded-full border border-ds-border bg-ds-n0 transition-colors hover:border-ds-p400"
                     >
-                      <div className="flex items-start justify-between gap-2 px-3.5 pt-3.5">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-[#24190f]">{draft.offerName}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {discountLabel({
-                              discountType: draft.type,
-                              discountValue: draft.percentage ?? draft.flatAmount ?? 0,
-                            })}
-                            {draft.code ? (
-                              <span className="ml-2 font-mono font-semibold text-brand-orange">{draft.code}</span>
-                            ) : null}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600">
-                          Draft
-                        </span>
-                      </div>
-                      <div className="mt-3 grid grid-cols-3 divide-x divide-brand-cream/60 border-t border-brand-cream/60">
-                        <button
-                          type="button"
-                          onClick={() => loadDraft(draft)}
-                          className="py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-brand-cream/20 hover:text-[#24190f]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirm({ kind: "publishDraft", draft })}
-                          disabled={saving}
-                          className="py-2.5 text-xs font-medium text-brand-orange transition hover:bg-brand-orange/5 disabled:opacity-50"
-                        >
-                          Publish
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => requestDelete(draft)}
-                          className="py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-red-50 hover:text-red-500"
-                        >
-                          Delete
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => loadDraft(draft)}
+                        title={`Edit draft · ${discountLabel({
+                          discountType: draft.type,
+                          discountValue: draft.percentage ?? draft.flatAmount ?? 0,
+                        })}`}
+                        className="h-full min-w-0 truncate rounded-l-full pl-4 pr-2 text-sm font-semibold text-ds-text hover:text-ds-p700"
+                      >
+                        {draft.offerName}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirm({ kind: "publishDraft", draft })}
+                        disabled={saving}
+                        className="h-8 shrink-0 rounded-full px-2 text-xs font-semibold text-ds-p700 transition-colors hover:bg-ds-p50 disabled:opacity-50"
+                      >
+                        Publish
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => requestDelete(draft)}
+                        aria-label="Delete"
+                        className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-ds-text2 transition-colors hover:bg-ds-e100 hover:text-ds-e700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
                   ))}
                 </div>
-              ) : (
-                <p className="text-center text-xs text-muted-foreground/60">
-                  Saved drafts will appear here
-                </p>
-              )}
-            </CardContent>
+              </div>
+            ) : (
+              <p className="rounded-xl bg-ds-n25 p-3 text-center text-sm text-ds-text3">
+                Saved drafts will appear here
+              </p>
+            )}
+          </Card>
+
+          {/* Your offers */}
+          <Card className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className={cardTitle}>Your offers</h2>
+              <p className="text-sm text-ds-text3">Manage and track your ongoing restaurant promotions.</p>
+            </div>
+
+            <div className="flex gap-6 overflow-x-auto border-b border-ds-border" role="group" aria-label="Filter offers">
+              {LIST_TABS.map((t) => {
+                const on = tab === t.value;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setTab(t.value)}
+                    className={cn(
+                      "relative flex h-11 shrink-0 items-center gap-2 whitespace-nowrap text-base transition-colors",
+                      on ? "font-semibold text-ds-text" : "text-ds-text2 hover:text-ds-text",
+                    )}
+                  >
+                    {t.label}
+                    <span className={cn(
+                      "grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-xs font-medium tabular-nums",
+                      on ? "bg-ds-p50 text-ds-p700" : "bg-ds-n75 text-ds-text2",
+                    )}>
+                      {tabCounts[t.value]}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-x-0 -bottom-px h-0.5 rounded-sm bg-ds-p500 transition-transform",
+                        on ? "scale-x-100" : "scale-x-0",
+                      )}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-ds-text2" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search offers..."
+                aria-label="Search offers"
+                className="pl-12 owner:h-12 owner:bg-ds-n0 owner:pl-[52px] owner:text-base"
+              />
+            </div>
+
+            {visible.length === 0 ? (
+              <div className="flex flex-col items-center gap-1.5 px-4 py-10 text-center">
+                <div className="mb-1.5 grid h-[72px] w-[72px] place-items-center rounded-2xl bg-ds-p50 text-ds-p700 opacity-50">
+                  <TicketPercent className="h-8 w-8" />
+                </div>
+                <p className="text-sm text-ds-text3">No offers found.</p>
+              </div>
+            ) : (
+              <ul className="-mt-1 flex flex-col">
+                {visible.map((offer) => {
+                  const status = offerStatus(offer);
+                  return (
+                    <li
+                      key={offer._id ?? offer.id}
+                      className="flex flex-wrap items-center gap-3 border-b border-ds-n200 p-1 transition-colors hover:bg-ds-n25"
+                    >
+                      <div className="flex min-w-[200px] flex-1 flex-col gap-1.5 py-2.5 pl-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-base font-medium leading-normal text-ds-text">{offer.offerName}</span>
+                          {offer.code ? (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-ds-p200 bg-ds-n50 py-[3px] pl-1.5 pr-2 text-xs font-medium leading-snug text-ds-p700">
+                              <Tag className="h-3.5 w-3.5" />
+                              {offer.code}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-sm leading-snug text-ds-text2">
+                          {[typeName(offer.type), discountLabel(offer), APPLICABLE_TEXT[offer.applicableTo]]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        {offer.startDate || offer.endDate ? (
+                          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-snug text-ds-text">
+                            <CalendarDays className="h-3.5 w-3.5 text-ds-text3" />
+                            <span className="text-ds-text3">From</span>
+                            <span className="font-medium">{dayLabel(offer.startDate) || "—"}</span>
+                            <span className="text-ds-text3">· To</span>
+                            <span className="font-medium">{dayLabel(offer.endDate) || "—"}</span>
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="ml-auto flex shrink-0 items-center gap-3">
+                        <Badge variant={STATUS_VARIANT[status.key] ?? "muted"}>{status.label}</Badge>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(offer)}
+                            aria-label="Edit"
+                            className="grid h-8 w-8 place-items-center rounded-lg border border-ds-n200 text-ds-text transition-colors hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700 active:scale-[.94]"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => requestDelete(offer)}
+                            aria-label={`Delete ${offer.offerName ?? "offer"}`}
+                            className="grid h-8 w-8 place-items-center rounded-lg border border-ds-n200 text-ds-e700 transition-colors hover:border-ds-e100 hover:bg-ds-e100 active:scale-[.94]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
         </div>
       </div>
 
-      {/* Active offers */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 pb-4">
-          <div>
-            <h2 className="text-base font-bold">Active Offers</h2>
-            <p className="text-xs text-muted-foreground">Manage and track your ongoing restaurant promotions.</p>
-          </div>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search offers..."
-            className="w-56"
-          />
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-brand-cream/60">
-                <TableHead className="pl-6">Offer Name</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Validity</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-6 text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((offer) => (
-                <TableRow key={offer._id ?? offer.id}>
-                  <TableCell className="pl-6">
-                    <span className="font-semibold">{offer.offerName}</span>
-                    {offer.code ? (
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">{offer.code}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="capitalize text-muted-foreground">{offer.type}</TableCell>
-                  <TableCell className="font-medium">{discountLabel(offer)}</TableCell>
-                  <TableCell className="text-muted-foreground">{validityLabel(offer)}</TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_VARIANT[offerStatus(offer).key] ?? "muted"} className="uppercase">
-                      {offerStatus(offer).label}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="pr-6">
-                    <div className="flex items-center justify-end gap-3">
-                      <button type="button" onClick={() => startEdit(offer)} className="text-muted-foreground hover:text-brand-orange" aria-label="Edit">
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => requestDelete(offer)}
-                        className="text-muted-foreground hover:text-brand-maroon"
-                        aria-label={`Delete ${offer.offerName ?? "offer"}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {visible.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                    No offers found.
-                  </TableCell>
-                </TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
       {copied && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#24190f] px-4 py-2 text-sm text-white shadow-lg"
+          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ds-n900 px-4 py-2 text-sm font-medium text-ds-n0 shadow-e3"
         >
           <Check className="h-4 w-4" /> Coupon code copied
         </div>

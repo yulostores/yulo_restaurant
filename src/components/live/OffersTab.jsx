@@ -3,17 +3,20 @@
 // funnel for today / 7 days / 30 days. Status chips move live with `offer_updated`.
 
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { Info, Tag } from "lucide-react";
 
 import RevokeOfferButton, { OPEN_OFFER_STATUSES } from "@/components/live/RevokeOfferButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDateTime } from "@/lib/bill";
 import { offerErrorText, offerValueText, paiseText } from "@/lib/offerRules";
 import { useLiveOffers, useNow, useOfferMetrics } from "@/hooks/owner/useLiveSessions";
+import { cn } from "@/lib/utils";
+
+const H2 = "text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_RANGE_DAYS = 90;
@@ -67,61 +70,70 @@ function Funnel({ restaurantId }) {
   ];
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-1.5 text-base font-bold">
+    <Card className="flex flex-col gap-4 p-6">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={cn(H2, "flex items-center gap-1.5")}>
             Offer results
             <button
               type="button"
               aria-label="How these are counted"
               aria-expanded={showHelp}
               onClick={() => setShowHelp((v) => !v)}
-              className="text-muted-foreground hover:text-foreground"
+              className="grid h-8 w-8 place-items-center rounded-full text-ds-text3 transition-colors hover:bg-ds-n75 hover:text-ds-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-p500"
             >
               <Info className="h-4 w-4" />
             </button>
           </h2>
-          <div className="flex gap-1.5" role="group" aria-label="Range">
+          <div className="inline-flex rounded-xl bg-ds-n75 p-1" role="group" aria-label="Range">
             {[
               ["today", "Today"],
               ["7d", "7 days"],
               ["30d", "30 days"],
             ].map(([key, label]) => (
-              <Button key={key} size="sm" variant={range === key ? "default" : "outline"} aria-pressed={range === key} onClick={() => setRange(key)}>
+              <button
+                key={key}
+                type="button"
+                aria-pressed={range === key}
+                onClick={() => setRange(key)}
+                className={cn(
+                  "h-10 rounded-lg px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-p500",
+                  range === key ? "bg-ds-p500 text-white" : "text-ds-text2 hover:text-ds-text",
+                )}
+              >
                 {label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
         {showHelp ? (
-          <p role="note" className="rounded-lg bg-[#FCFAF7] p-3 text-xs text-muted-foreground">
+          <p role="note" className="rounded-xl bg-ds-n25 p-3 text-sm text-ds-text2">
             {FUNNEL_DEFINITIONS}
           </p>
         ) : null}
-      </CardHeader>
-      <CardContent>
+      </div>
+      <div>
         {isLoading ? (
-          <div className="h-16 animate-pulse rounded-xl bg-brand-cream/40" aria-label="Loading results" />
+          <div className="h-20 animate-pulse rounded-2xl bg-ds-n75" aria-label="Loading results" />
         ) : isError ? (
-          <p className="text-sm text-muted-foreground">{offerErrorText(error)}</p>
+          <p className="text-sm text-ds-text3">{offerErrorText(error)}</p>
         ) : (
           <div className="space-y-3" data-testid={`funnel-${range}`}>
-            <ol className="grid grid-cols-5 gap-2 text-center">
+            <ol className="grid grid-cols-5 gap-2 sm:gap-4">
               {steps.map(([label, key]) => (
-                <li key={key} className="rounded-xl bg-[#FCFAF7] p-2">
-                  <p className="text-lg font-bold">{data[key]}</p>
-                  <p className="text-[11px] text-muted-foreground">{label}</p>
+                <li key={key} className="flex flex-col gap-1 rounded-2xl border border-ds-border-card bg-ds-n25 px-3 py-3 sm:px-4">
+                  <p className="text-2xl font-bold leading-[1.25] tracking-[-0.24px] text-ds-text tabular-nums">{data[key]}</p>
+                  <p className="text-xs text-ds-text3 sm:text-sm">{label}</p>
                 </li>
               ))}
             </ol>
-            <p className="text-sm">
+            <p className="text-sm text-ds-text2">
               <strong>{Math.round(data.conversionRate * 100)}%</strong> converted · revenue{" "}
               <strong>{paiseText(data.revenuePaise)}</strong> · discount given <strong>{paiseText(data.discountPaise)}</strong>
             </p>
           </div>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }
@@ -142,12 +154,17 @@ export default function OffersTab({ restaurantId }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-6">
       <Funnel restaurantId={restaurantId} />
 
-      <Card>
-        <CardHeader className="pb-3">
-          <h2 className="text-base font-bold">Offers sent</h2>
+      <Card className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ds-border px-6 py-5">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
+              <Tag className="h-5 w-5" />
+            </span>
+            <h2 className={H2}>Offers sent</h2>
+          </div>
           <form onSubmit={apply} className="flex flex-wrap items-end gap-3" aria-label="Date range">
             <div className="space-y-1">
               <Label htmlFor="offers-from">From</Label>
@@ -157,24 +174,29 @@ export default function OffersTab({ restaurantId }) {
               <Label htmlFor="offers-to">To</Label>
               <Input id="offers-to" type="date" value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} />
             </div>
-            <Button type="submit" size="sm" variant="outline" disabled={!!draftError}>
+            <Button type="submit" variant="outline" className="h-11 owner:h-11" disabled={!!draftError}>
               Show
             </Button>
-            {draftError ? <p className="text-xs text-brand-maroon">{draftError}</p> : null}
+            {draftError ? <p className="basis-full text-sm text-ds-e700">{draftError}</p> : null}
           </form>
-        </CardHeader>
-        <CardContent className="p-0">
+        </div>
+        <div>
           {isLoading ? (
-            <p className="p-6 text-sm text-muted-foreground">Loading…</p>
+            <p className="p-6 text-sm text-ds-text3">Loading…</p>
           ) : isError ? (
-            <p className="p-6 text-sm text-muted-foreground">{offerErrorText(error)}</p>
+            <p className="p-6 text-sm text-ds-text3">{offerErrorText(error)}</p>
           ) : data.offers.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">No offers sent in these dates.</p>
+            <div className="flex flex-col items-center gap-1.5 px-4 py-12 text-center">
+              <span className="mb-2 grid h-16 w-16 place-items-center rounded-full bg-ds-p50 text-ds-p700 opacity-50">
+                <Tag className="h-7 w-7" />
+              </span>
+              <p className="text-base text-ds-text3">No offers sent in these dates.</p>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" aria-busy={isFetching}>
                 <thead>
-                  <tr className="border-b border-brand-cream/60 text-left text-xs text-muted-foreground">
+                  <tr className="h-12 border-b border-ds-border-card bg-ds-n25 text-left text-sm text-ds-text2 [&>th]:whitespace-nowrap [&>th:first-child]:pl-6 [&>th:last-child]:pr-6">
                     <th className="px-4 py-2 font-medium">Customer</th>
                     <th className="px-4 py-2 font-medium">Discount</th>
                     <th className="px-4 py-2 font-medium">Status</th>
@@ -189,21 +211,24 @@ export default function OffersTab({ restaurantId }) {
                     const chip = OFFER_STATUS_CHIP[offer.status] ?? { label: offer.status, variant: "muted" };
                     const open = OPEN_OFFER_STATUSES.includes(offer.status);
                     return (
-                      <tr key={offer.id} className="border-b border-brand-cream/40">
-                        <td className="px-4 py-2 font-semibold">
+                      <tr
+                        key={offer.id}
+                        className="border-b border-ds-border-card text-ds-text2 transition-colors last:border-b-0 hover:bg-ds-n25 [&>td:first-child]:pl-6 [&>td:last-child]:pr-6 [&>td]:py-3"
+                      >
+                        <td className="px-4 py-2 font-medium text-ds-text">
                           {offer.tableNumber ? `Table ${offer.tableNumber} · ` : ""}
                           {offer.customerName}
                         </td>
                         <td className="px-4 py-2">
                           {offer.title}
-                          <span className="block text-xs text-muted-foreground">{offerValueText(offer)}</span>
+                          <span className="block text-xs text-ds-text3">{offerValueText(offer)}</span>
                         </td>
                         <td className="px-4 py-2">
                           <Badge variant={chip.variant}>{chip.label}</Badge>
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">{formatDateTime(offer.sentAt)}</td>
-                        <td className="px-4 py-2 text-muted-foreground">{open ? expiresIn(offer.expiresAt, now) : "—"}</td>
-                        <td className="px-4 py-2">
+                        <td className="whitespace-nowrap px-4 py-2">{formatDateTime(offer.sentAt)}</td>
+                        <td className="whitespace-nowrap px-4 py-2">{open ? expiresIn(offer.expiresAt, now) : "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-2 tabular-nums">
                           {offer.orderId
                             ? `#${offer.orderId.slice(-6).toUpperCase()} · ${paiseText(offer.orderTotalPaise)}`
                             : offer.tableNumber && offer.orderTotalPaise != null
@@ -220,18 +245,18 @@ export default function OffersTab({ restaurantId }) {
               </table>
             </div>
           )}
-          <div className="flex items-center justify-between px-4 py-3 text-sm">
-            <span className="text-muted-foreground">Page {page}</span>
+          <div className="flex items-center justify-between border-t border-ds-border-card px-6 py-4 text-sm">
+            <span className="text-ds-text3">Page {page}</span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+              <Button size="sm" variant="secondary" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
                 Previous
               </Button>
-              <Button size="sm" variant="outline" disabled={!data?.hasMore} onClick={() => setPage((p) => p + 1)}>
+              <Button size="sm" variant="secondary" disabled={!data?.hasMore} onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>
             </div>
           </div>
-        </CardContent>
+        </div>
       </Card>
     </div>
   );

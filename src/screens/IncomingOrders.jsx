@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  BellRing, Bike, Check, Clock, Leaf, MapPin, UtensilsCrossed, Volume2, VolumeX, X,
+  BellRing, Bike, Check, Leaf, MapPin, UtensilsCrossed, Volume2, VolumeX, X,
 } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
@@ -23,12 +23,13 @@ import {
 } from "@/hooks/owner/useOrderApproval";
 import DashboardLayout from "@/components/DashboardLayout";
 import OrderDetailsDialog, {
-  customerLabel, formatPrice, formatTime, minutesSince, orderCode, placedByLabel,
+  OAgo, OEmpty, OSection, OSectionHead, customerLabel, formatDateTime, formatPrice, formatTime,
+  minutesSince, oc, orderCode, placedByLabel, statusLabel,
 } from "@/components/OrderDetailsDialog";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
-import { isOrderSoundOn, setOrderSoundOn } from "@/lib/orderAlert";
+import { useOrderSound } from "@/lib/orderAlert";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_TIMEOUT_MINUTES = 15;
@@ -97,7 +98,7 @@ function RejectDialog({ order, reasons, busy, error, onCancel, onConfirm }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Reject order ${orderCode(order)}`}
@@ -105,20 +106,20 @@ function RejectDialog({ order, reasons, busy, error, onCancel, onConfirm }) {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-[20px] bg-ds-card p-6 shadow-e3">
         <div className="mb-1 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Reject {orderCode(order)}?</h2>
+          <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">Reject {orderCode(order)}?</h2>
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-brand-cream/40"
+            className="grid h-10 w-10 place-items-center rounded-full text-ds-text2 hover:bg-ds-n75 hover:text-ds-text"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
+        <p className="mb-4 text-sm text-ds-text3">
           The order will be cancelled and the customer will see this reason.
           {order.paymentMethod === "online" && order.paymentStatus === "paid"
             ? " They paid online, so it will be flagged for a refund."
@@ -132,10 +133,10 @@ function RejectDialog({ order, reasons, busy, error, onCancel, onConfirm }) {
               type="button"
               onClick={() => setChoice(r)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                "h-10 rounded-full border px-3 text-sm font-medium transition-colors",
                 choice === r
-                  ? "border-brand-maroon bg-[#FCE9E4] text-brand-maroon"
-                  : "border-brand-cream text-[#5a403e] hover:border-brand-maroon/40",
+                  ? "border-ds-e500 bg-ds-e100 font-semibold text-ds-e700"
+                  : "border-ds-border bg-ds-n0 text-ds-text2 hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700",
               )}
             >
               {r}
@@ -145,10 +146,10 @@ function RejectDialog({ order, reasons, busy, error, onCancel, onConfirm }) {
             type="button"
             onClick={() => setChoice("other")}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+              "h-10 rounded-full border px-3 text-sm font-medium transition-colors",
               choice === "other"
-                ? "border-brand-maroon bg-[#FCE9E4] text-brand-maroon"
-                : "border-brand-cream text-[#5a403e] hover:border-brand-maroon/40",
+                ? "border-ds-e500 bg-ds-e100 font-semibold text-ds-e700"
+                : "border-ds-border bg-ds-n0 text-ds-text2 hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700",
             )}
           >
             Other…
@@ -163,31 +164,28 @@ function RejectDialog({ order, reasons, busy, error, onCancel, onConfirm }) {
             maxLength={200}
             rows={3}
             placeholder="Tell the customer why (at least 3 characters)"
-            className="mt-3 w-full resize-none rounded-xl border border-brand-cream px-3 py-2 text-sm outline-none focus:border-brand-orange"
+            className="mt-3 w-full resize-none rounded-2xl border border-ds-border bg-ds-n25 px-4 py-3 text-sm text-ds-text outline-none transition-colors focus:border-ds-p500 focus:bg-ds-n0"
           />
         ) : null}
 
         {error ? (
-          <p className="mt-3 rounded-lg bg-[#FCE9E4] px-3 py-2 text-sm text-brand-maroon">{error}</p>
+          <p className={cn("mt-3", oc.errNote)}>{error}</p>
         ) : null}
 
-        <div className="mt-5 flex gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="flex-1 rounded-xl border border-brand-cream py-2.5 text-sm font-bold text-[#24190f] hover:bg-brand-cream/20"
-          >
+        <div className="mt-6 flex gap-3">
+          <Button type="button" variant="secondary" size="lg" className="flex-1" onClick={onCancel} disabled={busy}>
             Keep order
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="destructive"
+            size="lg"
+            className="flex-1"
             disabled={!valid || busy}
             onClick={() => onConfirm(reason)}
-            className="flex-1 rounded-xl bg-brand-maroon py-2.5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
           >
             {busy ? "Rejecting…" : "Reject order"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -205,132 +203,141 @@ function ApprovalCard({ order, now, timeoutMinutes, busy, onAccept, onReject, on
   const address = order.type === "delivery" ? addressLine(order.deliveryAddress) : null;
   const total = order.grandTotal ?? order.subtotal;
 
+  const count = items.reduce((n, i) => n + (i.quantity ?? 0), 0);
+  const round = order.round ?? order.batchNumber;
+
   return (
-    <Card className={cn("flex flex-col overflow-hidden", urgent && "border-brand-maroon/50")}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-cream/60 bg-[#FFF8F3] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold">{orderCode(order)}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-cream/60 px-2.5 py-1 text-[11px] font-bold text-[#5a403e]">
+    <article
+      className={cn(
+        oc.card,
+        // `.ocard.late`: a red ring and a red header band once it is about to auto-cancel.
+        urgent && "shadow-[0_0_0_2px_var(--error-500),var(--elevation-1)]",
+      )}
+    >
+      <div className={cn(oc.top, urgent && "-mx-6 -mt-6 rounded-t-[20px] bg-ds-e100 px-6 py-4")}>
+        <div className="min-w-0">
+          <p className={cn(oc.who, "flex items-center gap-1.5")}>
             {order.type === "dine_in" ? (
-              <UtensilsCrossed className="h-3 w-3" />
+              <UtensilsCrossed className="h-4 w-4 shrink-0 text-ds-text3" />
             ) : (
-              <Bike className="h-3 w-3" />
+              <Bike className="h-4 w-4 shrink-0 text-ds-text3" />
             )}
-            {whereLabel(order)}
-            {order.type === "dine_in" && (order.round ?? order.batchNumber) > 1
-              ? ` · Round ${order.round ?? order.batchNumber}`
-              : ""}
-          </span>
-          <Badge variant={payment.variant}>{payment.label}</Badge>
+            <span className="truncate">
+              {whereLabel(order)}
+              {order.type === "dine_in" && round > 1 ? ` · Round ${round}` : ""}
+            </span>
+          </p>
+          <p className={oc.sub}>
+            Order {orderCode(order)} / {who ?? "Customer"}
+          </p>
+          <p className={oc.when}>{formatDateTime(order.createdAt)}</p>
         </div>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 text-xs font-bold",
-            urgent ? "text-brand-maroon" : "text-muted-foreground",
-          )}
-          title={`Placed at ${formatTime(order.createdAt)}`}
-        >
-          <Clock className="h-3.5 w-3.5" />
-          {waited === 0 ? "just now" : `${waited}m ago`}
-          {" · "}
-          {left === 0 ? "auto-cancelling…" : `auto-cancels in ${left}m`}
-        </span>
+        <div className={oc.rt}>
+          <Badge variant="default" className={cn(urgent && "owner:bg-ds-n0")}>{statusLabel("placed")}</Badge>
+          <OAgo late={urgent} title={`Placed at ${formatTime(order.createdAt)}`}>
+            {waited === 0 ? "Placed just now" : `Placed ${waited} min ago`}
+          </OAgo>
+          <span className={cn("text-xs font-medium", urgent ? "font-semibold text-ds-e700" : "text-ds-text3")}>
+            {left === 0 ? "auto-cancelling…" : `auto-cancels in ${left}m`}
+          </span>
+        </div>
       </div>
 
-      <CardContent className="flex flex-1 flex-col gap-3 p-4">
-        <div>
-          <p className="text-sm font-semibold">{who ?? "Customer"}</p>
-          <p className="text-xs text-muted-foreground">{placedByLabel(order)}</p>
-          {address ? (
-            <p className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
-              <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-              <span>{address}</span>
-            </p>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={payment.variant}>{payment.label}</Badge>
+        </div>
+        <p className="text-xs text-ds-text3">{placedByLabel(order)}</p>
+        {address ? (
+          <p className="flex items-start gap-1 text-xs text-ds-text3">
+            <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+            <span>{address}</span>
+          </p>
+        ) : null}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-ds-border-card">
+        {items.map((item, i) => (
+          <div
+            key={item.menuItemId ?? i}
+            className="flex items-start justify-between gap-3 border-b border-ds-border-card px-4 py-2.5 last:border-0"
+          >
+            <div className="min-w-0">
+              <p className="text-sm text-ds-text">
+                <span className="font-semibold">{item.quantity}×</span> {item.name}
+              </p>
+              {item.note ? <p className="text-xs text-ds-text3">“{item.note}”</p> : null}
+            </div>
+            <span className="shrink-0 text-sm tabular-nums text-ds-text2">
+              {formatPrice((item.price ?? 0) * (item.quantity ?? 0))}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {order.specialInstructions ? (
+        <p className="text-xs italic text-ds-text3">
+          Kitchen note: “{order.specialInstructions}”
+        </p>
+      ) : null}
+
+      {order.cookingInstructions ? (
+        <p className="text-xs italic text-ds-text3">
+          Cooking request: “{order.cookingInstructions}”
+        </p>
+      ) : null}
+
+      {order.cookingRequests || order.extraCutlery || order.vegFleetOptIn ? (
+        <div className="flex flex-wrap gap-1.5">
+          {order.cookingRequests ? <Badge variant="muted">Cooking requests</Badge> : null}
+          {order.extraCutlery ? <Badge variant="muted">Extra cutlery</Badge> : null}
+          {order.vegFleetOptIn ? (
+            <Badge variant="ok" className="gap-1">
+              <Leaf className="h-3 w-3" /> Veg-only delivery
+            </Badge>
           ) : null}
         </div>
+      ) : null}
 
-        <div className="rounded-xl border border-brand-cream/60">
-          {items.map((item, i) => (
-            <div
-              key={item.menuItemId ?? i}
-              className="flex items-start justify-between gap-3 border-b border-brand-cream/50 px-3 py-2 last:border-0"
-            >
-              <div className="min-w-0">
-                <p className="text-sm">
-                  <span className="font-bold">{item.quantity}×</span> {item.name}
-                </p>
-                {item.note ? <p className="text-xs text-muted-foreground">“{item.note}”</p> : null}
-              </div>
-              <span className="shrink-0 text-sm text-muted-foreground">
-                {formatPrice((item.price ?? 0) * (item.quantity ?? 0))}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {order.specialInstructions ? (
-          <p className="text-xs italic text-muted-foreground">
-            Kitchen note: “{order.specialInstructions}”
-          </p>
-        ) : null}
-
-        {order.cookingInstructions ? (
-          <p className="text-xs italic text-muted-foreground">
-            Cooking request: “{order.cookingInstructions}”
-          </p>
-        ) : null}
-
-        {order.cookingRequests || order.extraCutlery || order.vegFleetOptIn ? (
-          <div className="flex flex-wrap gap-1.5">
-            {order.cookingRequests ? <Badge variant="muted">Cooking requests</Badge> : null}
-            {order.extraCutlery ? <Badge variant="muted">Extra cutlery</Badge> : null}
-            {order.vegFleetOptIn ? (
-              <Badge variant="ok" className="gap-1">
-                <Leaf className="h-3 w-3" /> Veg-only delivery
-              </Badge>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="mt-auto flex items-center justify-between pt-1">
+      <div className={cn(oc.mid, "mt-auto")}>
+        <span className="flex flex-col">
+          <span className={oc.icount}>
+            {count} {count === 1 ? "item" : "items"}
+          </span>
           <button
             type="button"
             onClick={onView}
-            className="text-xs font-semibold text-brand-orange underline-offset-2 hover:underline"
+            className="w-fit text-xs font-semibold text-ds-p700 underline-offset-2 hover:underline"
           >
             View full details
           </button>
-          <span className="text-base font-bold">{formatPrice(total)}</span>
-        </div>
+        </span>
+        <span className={oc.amt}>{formatPrice(total)}</span>
+      </div>
 
-        {order.awaitingPayment ? (
-          <p className="rounded-lg bg-[#FFF3E0] px-3 py-2 text-xs text-[#D9480F]">
-            The customer hasn't finished paying online yet. You can accept it once the payment
-            goes through — or reject it now.
-          </p>
-        ) : null}
+      {order.awaitingPayment ? (
+        <p className={cn(oc.warnNote, "text-xs")}>
+          The customer hasn't finished paying online yet. You can accept it once the payment
+          goes through — or reject it now.
+        </p>
+      ) : null}
 
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onReject}
-            disabled={busy}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-brand-maroon/40 py-2.5 text-sm font-bold text-brand-maroon transition hover:bg-[#FCE9E4] disabled:opacity-50"
-          >
-            <X className="h-4 w-4" /> Reject
-          </button>
-          <button
-            type="button"
-            onClick={onAccept}
-            disabled={busy || order.awaitingPayment}
-            title={order.awaitingPayment ? "Waiting for the customer's online payment" : undefined}
-            className="flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-brand-gradient py-2.5 text-sm font-bold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Check className="h-4 w-4" /> {busy ? "Working…" : "Accept order"}
-          </button>
-        </div>
-      </CardContent>
-    </Card>
+      <div className={cn(oc.acts, "flex-nowrap")}>
+        <button type="button" onClick={onReject} disabled={busy} className={oc.textBtn}>
+          <X className="h-4 w-4" /> Reject
+        </button>
+        <Button
+          type="button"
+          size="lg"
+          className="flex-1"
+          onClick={onAccept}
+          disabled={busy || order.awaitingPayment}
+          title={order.awaitingPayment ? "Waiting for the customer's online payment" : undefined}
+        >
+          <Check /> {busy ? "Working…" : "Accept order"}
+        </Button>
+      </div>
+    </article>
   );
 }
 
@@ -356,7 +363,7 @@ export default function IncomingOrders() {
   const [rejecting, setRejecting] = useState(null);
   const [rejectError, setRejectError] = useState("");
   const [viewing, setViewing] = useState(null);
-  const [soundOn, setSoundOn] = useState(isOrderSoundOn);
+  const [soundOn, setSoundOn] = useOrderSound();
 
   const orders = useMemo(() => data?.orders ?? [], [data]);
   const timeoutMinutes = data?.approvalTimeoutMinutes ?? DEFAULT_TIMEOUT_MINUTES;
@@ -406,101 +413,77 @@ export default function IncomingOrders() {
   }
 
   function toggleSound() {
-    setOrderSoundOn(!soundOn);
     setSoundOn(!soundOn);
   }
 
   return (
     <DashboardLayout>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          {/* max-w-none: styles.css caps every h1 at 12ch, which wraps this title. */}
-          <h1 className="max-w-none text-2xl font-bold">
-            Incoming Orders
-            {count > 0 ? (
-              <span className="ml-2 inline-block rounded-full bg-brand-maroon px-2.5 py-0.5 align-middle font-sans text-sm font-bold text-white">
-                {count}
-              </span>
-            ) : null}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            New customer orders wait here until you accept them — only then do they reach the
-            kitchen and your waiters. Unanswered orders are cancelled automatically after{" "}
-            {timeoutMinutes} minutes.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-ds-text2">
+          New customer orders wait here until you accept them — only then do they reach the
+          kitchen and your waiters. Unanswered orders are cancelled automatically after{" "}
+          {timeoutMinutes} minutes.
+        </p>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-ds-text3">
             Refreshes every {Math.round(PENDING_POLL_MS / 1000)}s
             {dataUpdatedAt ? ` · updated ${formatTime(dataUpdatedAt)}` : ""}
           </span>
-          <button
-            type="button"
-            onClick={toggleSound}
-            className="flex items-center gap-1.5 rounded-lg border border-brand-cream px-3 py-1.5 text-xs font-semibold text-[#5a403e] hover:bg-brand-cream/30"
-            aria-pressed={soundOn}
-          >
-            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+          <Button type="button" variant="secondary" onClick={toggleSound} aria-pressed={soundOn}>
+            {soundOn ? <Volume2 /> : <VolumeX />}
             Sound {soundOn ? "on" : "off"}
-          </button>
+          </Button>
         </div>
       </div>
 
       {notice ? (
-        <p
-          className={cn(
-            "rounded-xl px-4 py-2.5 text-sm",
-            notice.tone === "ok" ? "bg-[#E8F5EC] text-[#2E7D32]" : "bg-[#FCE9E4] text-brand-maroon",
-          )}
-          role="status"
-        >
+        <p className={notice.tone === "ok" ? oc.okNote : oc.errNote} role="status">
           {notice.text}
         </p>
       ) : null}
 
       {isError ? (
-        <p className="rounded-xl bg-[#FCE9E4] px-4 py-2.5 text-sm text-brand-maroon">
+        <p className={oc.errNote}>
           {errorMessage(error, "Couldn't load incoming orders. Retrying…")}
         </p>
       ) : null}
 
       {isLoading ? (
-        <p className="animate-pulse py-10 text-center text-sm text-muted-foreground">
+        <p className="animate-pulse py-10 text-center text-sm text-ds-text3">
           Loading incoming orders…
         </p>
       ) : orders.length === 0 && !isError ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-16 text-center">
-            <BellRing className="h-10 w-10 text-brand-orange/60" />
-            <p className="font-bold">No orders waiting</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              New orders will appear here with a sound alert. Keep this portal open during
-              service.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {orders.map((order) => (
-            <ApprovalCard
-              key={order._id}
-              order={order}
-              now={now}
-              timeoutMinutes={timeoutMinutes}
-              busy={busyIds.has(order._id)}
-              onAccept={() => handleAccept(order)}
-              onReject={() => {
-                setRejectError("");
-                setRejecting(order);
-              }}
-              onView={() => setViewing(order)}
-            />
-          ))}
+        <div className="rounded-[20px] bg-ds-card shadow-e1">
+          <OEmpty icon={BellRing} title="No orders waiting">
+            New orders will appear here with a sound alert. Keep this portal open during
+            service.
+          </OEmpty>
         </div>
+      ) : (
+        <OSection tone="new">
+          <OSectionHead title="New orders" count={count} tone="new" />
+          <div className={oc.grid}>
+            {orders.map((order) => (
+              <ApprovalCard
+                key={order._id}
+                order={order}
+                now={now}
+                timeoutMinutes={timeoutMinutes}
+                busy={busyIds.has(order._id)}
+                onAccept={() => handleAccept(order)}
+                onReject={() => {
+                  setRejectError("");
+                  setRejecting(order);
+                }}
+                onView={() => setViewing(order)}
+              />
+            ))}
+          </div>
+        </OSection>
       )}
 
       {count > orders.length ? (
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-center text-xs text-ds-text3">
           Showing the {orders.length} oldest of {count} waiting orders.
         </p>
       ) : null}

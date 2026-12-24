@@ -10,6 +10,7 @@ import { ToastProvider } from "./components/Toaster";
 import App from "./App";
 import "./index.css";
 import "./styles.css";
+import "./styles/owner-theme.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -75,7 +75,7 @@ export default function ConfirmDialog({
   return createPortal(
     // z-[60]: above every z-50 overlay in the app (bill panel, bank form, mobile sidebar).
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 owner:bg-[rgba(26,26,26,.45)]"
       data-testid="confirm-dialog-backdrop"
       onClick={(e) => {
         e.stopPropagation();
@@ -87,14 +87,14 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={body ? bodyId : undefined}
-        className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl"
+        className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl owner:rounded-[20px] owner:bg-ds-card owner:p-6 owner:shadow-e3"
         onClick={(e) => e.stopPropagation()}
       >
         {badge ? (
           <div
             className={cn(
               "mb-3 flex size-11 items-center justify-center rounded-full",
-              tone === "danger" ? "bg-red-50 text-destructive" : "bg-[#FFF4E5] text-[#8A4B00]",
+              tone === "danger" ? "bg-red-50 text-destructive owner:bg-ds-e100 owner:text-ds-e700" : "bg-[#FFF4E5] text-[#8A4B00] owner:bg-ds-w100 owner:text-ds-w700",
               iconClassName,
             )}
           >

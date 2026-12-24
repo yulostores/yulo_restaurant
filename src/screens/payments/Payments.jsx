@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, SlidersHorizontal } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import {
@@ -59,6 +59,7 @@ import {
 } from "./parts";
 import { Button, Card, CardContent, CardHeader, PayScope } from "./ui";
 import { BalanceCards, DailyReport, PaymentsReceived } from "./Anytime";
+import { WeekSummary } from "./WeekSummary";
 
 const PAGE_SIZE = 10;
 const ALL = "all";
@@ -88,12 +89,12 @@ function Pager({ page, total, limit, onPage }) {
   const pages = Math.max(1, Math.ceil((total ?? 0) / limit));
   if (pages <= 1) return null;
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-[#e3dfd4] px-4 py-3 text-sm">
-      <span className="text-muted-foreground">
+    <div className="flex items-center justify-end gap-3 pt-2 text-sm text-ds-text2">
+      <span className="text-[13px]">
         Page {page} of {pages}
       </span>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
@@ -101,7 +102,7 @@ function Pager({ page, total, limit, onPage }) {
         <ChevronLeft /> Previous
       </Button>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         disabled={page >= pages}
         onClick={() => onPage(page + 1)}
@@ -117,7 +118,7 @@ function FilterSelect({ value, onChange, options, allLabel, className }) {
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         className={cn(
-          "pay-figure h-[38px] w-auto min-w-[150px] gap-2 rounded-full border-[#14594a] bg-white px-5 text-[14px] font-semibold text-[#14594a] shadow-none",
+          "h-10 w-auto min-w-[150px] gap-2 rounded-full owner:h-10 owner:bg-ds-n0 owner:px-4 owner:text-sm",
           className,
         )}
       >
@@ -147,25 +148,34 @@ function Overview({
   page,
   onPage,
   restaurantName,
+  onHistory,
 }) {
   return (
     <div className="space-y-6">
       {/* Yulo pays any day now — the balance owed replaces the weekly "Next payout". */}
       <BalanceCards restaurantId={restaurantId} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2>Recent orders</h2>
-            <FilterSelect
-              value={status ?? ALL}
-              onChange={(v) => onStatus(v === ALL ? null : v)}
-              options={ORDER_FILTERS}
-              allLabel="Status: All"
-            />
-          </div>
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
+      <WeekSummary
+        restaurantId={restaurantId}
+        destination={data.payoutDestination}
+        hasStatements={!!data.statements?.length}
+        onStatus={onStatus}
+        onHistory={onHistory}
+      />
+
+      <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Card id="pay-recent-orders" className="flex scroll-mt-6 flex-col gap-3 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2>Recent orders</h2>
+              <FilterSelect
+                value={status ?? ALL}
+                onChange={(v) => onStatus(v === ALL ? null : v)}
+                options={ORDER_FILTERS}
+                allLabel="Status: All"
+              />
+            </div>
+            <div>
               <OrdersTable
                 rows={data.recentOrders.rows}
                 empty={
@@ -180,14 +190,14 @@ function Overview({
                 limit={PAGE_SIZE}
                 onPage={onPage}
               />
-            </CardContent>
+            </div>
           </Card>
-          <p className="text-[12px] leading-4 text-[#6f766f]">
+          <p className="text-xs text-ds-text3">
             Open an order for its bill, deductions and linked statement.
             Clearing amounts are expected settlements.
           </p>
         </div>
-        <div className="space-y-5">
+        <div className="flex flex-col gap-4">
           <PayoutDestinationCard
             destination={data.payoutDestination}
             restaurantName={restaurantName}
@@ -266,7 +276,7 @@ function History({ restaurantId, restaurantName, destination, statements }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <KpiCard
           tone="accent"
           label="Total paid"
@@ -289,19 +299,19 @@ function History({ restaurantId, restaurantName, destination, statements }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-3">
-          <h2>Payout history and statement archive</h2>
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
+      <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
+          <Card className="flex flex-col gap-3 p-6">
+            <h2>Payout history and statement archive</h2>
+            <div>
               {data.rows.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-muted-foreground">
+                <p className="py-4 text-sm text-ds-text2">
                   {transferStatus
                     ? "No statements with this status."
                     : "No statements yet."}
                 </p>
               ) : (
-                <Table>
+                <Table className="[&_td]:whitespace-nowrap [&_td]:px-3 [&_th]:whitespace-nowrap [&_th]:px-3">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Statement period</TableHead>
@@ -314,17 +324,14 @@ function History({ restaurantId, restaurantName, destination, statements }) {
                   </TableHeader>
                   <TableBody>
                     {data.rows.map((row) => (
-                      <TableRow
-                        key={row.statementId}
-                        className="border-[#e3dfd4]"
-                      >
-                        <TableCell className="font-mono text-[12px]">
+                      <TableRow key={row.statementId}>
+                        <TableCell>
                           {periodLabel(row.period)}
                         </TableCell>
                         <TableCell>
                           {row.transferDate ? dayLabel(row.transferDate) : "—"}
                         </TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-semibold">
                           {rupees(row.netPayoutPaise)}
                         </TableCell>
                         <TableCell>
@@ -333,9 +340,10 @@ function History({ restaurantId, restaurantName, destination, statements }) {
                         <TableCell>
                           <Link
                             to={`/payments/statements/${row.statementId}`}
-                            className="text-[14px] text-[#14594a] hover:underline"
+                            className="py-link inline-flex items-center gap-1 !text-[13px]"
                           >
                             View Details
+                            <ChevronRight className="h-3.5 w-3.5 text-ds-text3" />
                           </Link>
                         </TableCell>
                         <TableCell>
@@ -343,7 +351,7 @@ function History({ restaurantId, restaurantName, destination, statements }) {
                             type="button"
                             onClick={() => downloadPdf(row.statementId)}
                             disabled={pdf.isPending}
-                            className="text-[14px] text-[#14594a] hover:underline disabled:opacity-50"
+                            className="py-link inline-flex items-center gap-1 !text-[13px]"
                           >
                             PDF ↓
                           </button>
@@ -359,10 +367,10 @@ function History({ restaurantId, restaurantName, destination, statements }) {
                 limit={PAGE_SIZE}
                 onPage={setPage}
               />
-            </CardContent>
+            </div>
           </Card>
         </div>
-        <div className="space-y-5">
+        <div className="flex flex-col gap-4">
           <PayoutDestinationCard
             destination={destination}
             restaurantName={restaurantName}
@@ -380,7 +388,7 @@ function EmptyState({ destination, restaurantName }) {
   const hasAccount = destination && destination.status !== "not_added";
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <KpiCard
           label="Next payout"
           value={rupees(0)}
@@ -398,21 +406,21 @@ function EmptyState({ destination, restaurantName }) {
           sub="No customer-paid fees yet"
         />
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardContent className="space-y-4 pt-6">
               <div className="space-y-3">
-                <span className="grid h-14 w-14 place-items-center rounded-[16px] bg-[#e0efea] text-[#14594a]">
+                <span className="grid h-14 w-14 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
                   <FileText className="h-6 w-6" />
                 </span>
                 <h2>Your payments start with your first order</h2>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button asChild className="h-10 px-5">
+                <Button asChild>
                   <Link to="/orders">Go to orders</Link>
                 </Button>
-                <Button asChild variant="outline">
+                <Button asChild variant="secondary" size="lg">
                   <Link to="/menu-items">Review menu</Link>
                 </Button>
               </div>
@@ -460,7 +468,7 @@ function EmptyState({ destination, restaurantName }) {
             </CardContent>
           </Card>
         </div>
-        <div className="space-y-5">
+        <div className="flex flex-col gap-4">
           <Card>
             <CardHeader className="pb-3">
               <h2>Your first payout</h2>
@@ -539,16 +547,19 @@ export default function Payments() {
 
   return (
     <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-6xl pb-10">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-          <h1 className="text-2xl font-bold">Payments</h1>
-          <Button asChild variant="outline" className="h-[38px]">
-            <Link to="/payments/settings">Bank &amp; payout settings</Link>
+      <PayScope className="flex w-full flex-col gap-6 pb-10">
+        {/* `.py-bar`: the page title is in the top bar; the settings button sits at the right. */}
+        <div className="flex items-center justify-end gap-2">
+          <Button asChild variant="outline">
+            <Link to="/payments/settings">
+              <SlidersHorizontal aria-hidden="true" />
+              Bank &amp; payout settings
+            </Link>
           </Button>
         </div>
 
         {overview.isLoading ? (
-          <p className="text-muted-foreground">Loading payments…</p>
+          <p className="text-ds-text3">Loading payments…</p>
         ) : overview.isError ? (
           <SectionError>
             {errorMessage(
@@ -563,8 +574,9 @@ export default function Payments() {
           />
         ) : (
           <>
+            {/* `.py-tabs`: underline tabs. */}
             <div
-              className="mb-6 flex gap-7 border-b border-[#e3dfd4]"
+              className="flex gap-6 overflow-x-auto border-b border-ds-border"
               role="tablist"
             >
               {[
@@ -581,10 +593,10 @@ export default function Payments() {
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
                   className={cn(
-                    "-mb-px border-b-2 pb-3 text-[14px] font-medium leading-5",
+                    "relative -mb-px h-11 shrink-0 whitespace-nowrap border-b-2 text-base transition-colors",
                     tab === t.key
-                      ? "border-[#14594a] text-[#14594a]"
-                      : "border-transparent text-[#596059] hover:text-[#1a1d1b]",
+                      ? "border-ds-p500 font-semibold text-ds-text"
+                      : "border-transparent text-ds-text2 hover:text-ds-text",
                   )}
                 >
                   {t.label}
@@ -616,6 +628,7 @@ export default function Payments() {
                 page={page}
                 onPage={setPage}
                 restaurantName={restaurantName}
+                onHistory={() => setTab("history")}
               />
             )}
           </>

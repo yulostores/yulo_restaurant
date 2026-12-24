@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
@@ -36,7 +36,9 @@ import {
 } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import {
+  HERO_TONE,
   MoneyLine,
+  PyBack,
   SectionError,
   StatusBadge,
   Steps,
@@ -148,6 +150,13 @@ function clearanceSteps(d) {
   ];
 }
 
+// "Order #A12F" / "Bill INV-000017 · Table 4" — the top bar's subtitle.
+function detailTitle(d) {
+  return d.kind === "bill"
+    ? `Bill ${d.displayNo ?? ""}${d.tableNumber ? ` · Table ${d.tableNumber}` : ""}`
+    : `Order ${d.displayNo ?? ""}`;
+}
+
 export default function PaymentDetail({ kind }) {
   const params = useParams();
   const id = kind === "bill" ? params.billId : params.orderId;
@@ -159,16 +168,18 @@ export default function PaymentDetail({ kind }) {
   );
 
   return (
-    <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-6xl pb-10">
-        <Link
-          to="/payments"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Payments
-        </Link>
+    <DashboardLayout
+      title={kind === "bill" ? "Bill payment" : "Order payment"}
+      subtitle={data ? detailTitle(data) : undefined}
+    >
+      <PayScope className="flex w-full flex-col gap-6 pb-10">
+        {isLoading || isError ? (
+          <div className="flex items-center">
+            <PyBack to="/payments">Payments</PyBack>
+          </div>
+        ) : null}
         {isLoading ? (
-          <p className="text-muted-foreground">Loading payment details…</p>
+          <p className="text-ds-text3">Loading payment details…</p>
         ) : isError ? (
           <SectionError>
             {errorMessage(
@@ -203,16 +214,27 @@ function Detail({ data: d }) {
     d.restaurantSettlement.projected ||
     d.clearance.stage === "awaiting_delivery" ||
     d.clearance.stage === "clearing";
-  const title =
-    d.kind === "bill"
-      ? `Bill ${d.displayNo ?? ""}${d.tableNumber ? ` · Table ${d.tableNumber}` : ""}`
-      : `Order ${d.displayNo ?? ""}`;
+  const title = detailTitle(d);
   const received = d.restaurantSettlement.receivedPaise;
+  // `.py-hero` tone: still clearing = blue, refunded = grey, on hold = amber, paid at the
+  // table = grey, otherwise green.
+  const hero =
+    pending && !counter
+      ? HERO_TONE.blue
+      : d.status === "refunded"
+        ? HERO_TONE.grey
+        : d.status === "on_hold"
+          ? HERO_TONE.amber
+          : counter
+            ? HERO_TONE.grey
+            : HERO_TONE.green;
+  const heroLabel = cn("text-xs font-medium uppercase tracking-[0.4px]", hero.text);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 style={{ fontSize: 22, lineHeight: "28px" }}>{title}</h1>
+    <div className="flex flex-col gap-6">
+      {/* `.py-bar`: back on the left, the download on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PyBack to="/payments">Payments</PyBack>
         <Button
           variant="outline"
           onClick={downloadPdf}
@@ -223,58 +245,51 @@ function Detail({ data: d }) {
         </Button>
       </div>
 
-      {/* Hero — pending money is blue (#e3ecf8) with the notice inside, as in 144:5941 */}
-      <div
-        className={cn(
-          "rounded-[20px] px-6 py-5",
-          pending && !counter ? "bg-[#e3ecf8]" : "bg-[#e0efea]",
-        )}
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+      {/* `.py-hero` — pending money is blue with the notice inside */}
+      <div className={cn("rounded-3xl p-6", hero.bg)}>
+        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[1.3fr_1fr_1.3fr_1.3fr]">
           <div>
-            <p className="text-[12px] font-medium uppercase leading-4 tracking-[0.02em] text-[#1a1d1b]">
+            <p className={heroLabel}>
               {pending
                 ? "Expected restaurant settlement"
                 : "Restaurant settlement"}
             </p>
             <p
               className={cn(
-                "pay-figure mt-1 text-[24px] font-semibold leading-8",
-                (received ?? 0) < 0 ? "text-[#b3421e]" : "text-[#14594a]",
+                "mt-1 whitespace-nowrap text-[40px] font-bold leading-[1.2] tracking-[-0.8px] tabular-nums",
+                (received ?? 0) < 0 ? "text-ds-e700" : hero.text,
               )}
             >
               {received == null ? "—" : rupees(received)}
             </p>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">
-              Settlement eligibility
-            </p>
-            <StatusBadge badge={status} />
+            <p className={heroLabel}>Settlement eligibility</p>
+            <div className="mt-2">
+              <StatusBadge badge={status} />
+            </div>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">
-              Date &amp; time
-            </p>
-            <p className="mt-2 text-[14px] font-medium">{dateTime(d.date)}</p>
+            <p className={heroLabel}>Date &amp; time</p>
+            <p className="mt-2 text-base font-semibold text-ds-text">{dateTime(d.date)}</p>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">Payment type</p>
-            <p className="mt-2 text-[14px] font-medium">
+            <p className={heroLabel}>Payment type</p>
+            <p className="mt-2 text-base font-semibold text-ds-text">
               {paymentTypeLabel(d.paymentType, d.customerBill?.counterMethod)}
             </p>
           </div>
         </div>
         {pending && !counter ? (
-          <p className="mt-4 text-[14px] leading-5 text-[#596059]">
+          <p className={cn("mt-5 border-t border-black/10 pt-4 text-sm owner-dark:border-white/15", hero.text)}>
             Clearance and eligibility are not confirmed. No weekly statement or
             bank payout date is assigned.
           </p>
         ) : null}
       </div>
       {d.refund ? (
-        <div className="rounded-xl border border-[#e3dfd4] bg-[#efece4] px-5 py-3 text-sm">
-          <p className="font-semibold">
+        <div className="rounded-2xl bg-ds-n75 px-4 py-3 text-sm text-ds-text2">
+          <p className="font-semibold text-ds-text">
             Refunded to the customer
             {d.refund.amountPaise != null
               ? ` · ${rupees(d.refund.amountPaise)}`
@@ -291,8 +306,8 @@ function Detail({ data: d }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader className="pb-1">
               <h2>Customer bill</h2>
@@ -366,14 +381,14 @@ function Detail({ data: d }) {
           </Card>
 
           <Card>
-            <CardContent className="pt-5">
-              <p className="text-sm font-semibold">
+            <CardContent className="pt-6">
+              <p className="text-[15px] font-semibold">
                 Other fee categories ·{" "}
                 {d.otherFeeCategories.every((c) => !c.amountPaise)
                   ? "all ₹0.00"
                   : "see below"}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-ds-text3">
                 {d.otherFeeCategories
                   .map((c) => `${c.label} ${rupees(c.amountPaise)}`)
                   .join(" · ")}
@@ -382,10 +397,10 @@ function Detail({ data: d }) {
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-4">
           <Card>
             <CardHeader className="pb-3">
-              <h2>{counter ? "Payment" : "Clearance & eligibility"}</h2>
+              <h3>{counter ? "Payment" : "Clearance & eligibility"}</h3>
             </CardHeader>
             <CardContent>
               <Steps steps={clearanceSteps(d)} />
@@ -400,7 +415,7 @@ function Detail({ data: d }) {
 
           <Card>
             <CardHeader className="pb-2">
-              <h2>Linked weekly statement</h2>
+              <h3>Linked weekly statement</h3>
             </CardHeader>
             <CardContent className="space-y-2">
               {d.linkedStatement ? (
@@ -420,7 +435,7 @@ function Detail({ data: d }) {
                   ) : null}
                   <Link
                     to={`/payments/statements/${d.linkedStatement.statementId}`}
-                    className="inline-block text-sm font-medium text-[#14594a] hover:underline"
+                    className="py-link inline-block"
                   >
                     View statement &amp; payout
                   </Link>
@@ -437,10 +452,10 @@ function Detail({ data: d }) {
 
           {pending && !counter ? (
             <Card>
-              <CardContent className="space-y-3 pt-5">
-                <h2>Expected, not confirmed</h2>
+              <CardContent className="space-y-3 pt-6">
+                <h3>Expected, not confirmed</h3>
                 <Badge variant="info">Pending</Badge>
-                <p className="text-[14px] leading-5 text-[#596059]">
+                <p className="text-sm text-ds-text2">
                   The {received == null ? "" : `${rupees(received)} `}settlement
                   is an expected amount. Payment clearance and settlement
                   eligibility must be confirmed before it can join a weekly

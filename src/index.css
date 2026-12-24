@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -26,6 +26,24 @@
     --input: 28 38% 90%;
     --ring: 20 90% 46%;
     --radius: 0.75rem;
+
+    /* Brand palette as RGB channels (tailwind.config.js `brand.*`). These are the original
+       colours — the customer menu and the staff apps use them as they are; the owner
+       portal repaints them in src/styles/owner-theme.css. */
+    --brand-red: 164 22 26;
+    --brand-orange: 217 72 15;
+    --brand-maroon: 177 18 38;
+    --brand-cream: 245 223 206;
+    --brand-cream2: 250 228 211;
+    --brand-dark: 35 24 14;
+    --brand-dark2: 26 18 10;
+    --brand-page: 255 248 245;
+    --brand-saffron: 242 166 90;
+    --brand-green: 46 125 50;
+    --brand-gradient: linear-gradient(90deg, #a4161a 0%, #d9480f 100%);
+    --brand-gradient-v: linear-gradient(180deg, #d9480f 0%, #a4161a 100%);
+    --sidebar-gradient: linear-gradient(180deg, #23180e 0%, #1a120a 100%);
+    --font-sans: "Inter";
   }
 }
 

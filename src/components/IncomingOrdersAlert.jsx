@@ -17,6 +17,7 @@ import { useOwnerAuthSafe } from "@/context/OwnerAuthContext";
 import { usePendingOrders } from "@/hooks/owner/useOrderApproval";
 import { installAudioUnlock, playNewOrderChime } from "@/lib/orderAlert";
 import { minutesSince } from "@/components/OrderDetailsDialog";
+import { Button } from "@/components/ui/button";
 
 const INBOX_PATH = "/incoming-orders";
 
@@ -70,27 +71,28 @@ export default function IncomingOrdersAlert() {
   const oldest = orders[0];
   const waited = minutesSince(oldest?.createdAt);
 
+  // The design's tinted "New orders" strip: soft brand fill, an icon tile, the primary action.
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-maroon/30 bg-[#FCE9E4] px-4 py-3"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-ds-p200 bg-ds-p50 px-4 py-3"
     >
-      <p className="flex items-center gap-2 text-sm font-semibold text-brand-maroon">
-        <BellRing className="h-4 w-4 animate-pulse" />
-        {count === 1 ? "1 new order is" : `${count} new orders are`} waiting for you to accept
-        {oldest ? (
-          <span className="font-normal text-brand-maroon/80">
-            · oldest {waited === 0 ? "just now" : `${waited}m ago`}
-          </span>
-        ) : null}
+      <p className="flex items-center gap-3 text-sm font-semibold text-ds-p700">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-n0 text-ds-p700">
+          <BellRing className="h-5 w-5 animate-pulse" />
+        </span>
+        <span>
+          {count === 1 ? "1 new order is" : `${count} new orders are`} waiting for you to accept
+          {oldest ? (
+            <span className="font-medium text-ds-text2">
+              {" "}· oldest {waited === 0 ? "just now" : `${waited}m ago`}
+            </span>
+          ) : null}
+        </span>
       </p>
-      <button
-        type="button"
-        onClick={() => navigate(INBOX_PATH)}
-        className="rounded-lg bg-brand-maroon px-4 py-1.5 text-sm font-bold text-white hover:brightness-110"
-      >
+      <Button type="button" onClick={() => navigate(INBOX_PATH)}>
         Review now
-      </button>
+      </Button>
     </div>
   );
 }

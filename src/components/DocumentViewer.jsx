@@ -147,12 +147,12 @@ export default function DocumentViewer({ open, title, doc, fetchFile, onClose })
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="mx-auto flex h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-brand-cream/60 px-4 py-3">
+      <div className="mx-auto flex h-full w-full max-w-4xl flex-col overflow-hidden rounded-[20px] bg-ds-card text-ds-text shadow-e3">
+        <div className="flex items-center justify-between gap-3 border-b border-ds-border px-6 py-4">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{title ?? "Document"}</p>
+            <p className="truncate text-base font-bold">{title ?? "Document"}</p>
             {fileName ? (
-              <p className="truncate text-xs text-muted-foreground">{fileName}</p>
+              <p className="truncate text-sm text-ds-text3">{fileName}</p>
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -163,7 +163,7 @@ export default function DocumentViewer({ open, title, doc, fetchFile, onClose })
                 href={url}
                 download={fileName ?? "document"}
                 title="Download"
-                className="grid h-8 w-8 place-items-center rounded-lg border border-brand-cream text-brand-dark hover:bg-brand-cream/30"
+                className="grid h-9 w-9 place-items-center rounded-full border border-ds-border text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text"
               >
                 <Download className="h-4 w-4" />
               </a>
@@ -172,26 +172,26 @@ export default function DocumentViewer({ open, title, doc, fetchFile, onClose })
               type="button"
               onClick={onClose}
               title="Close"
-              className="grid h-8 w-8 place-items-center rounded-lg border border-brand-cream text-brand-dark hover:bg-brand-cream/30"
+              className="grid h-9 w-9 place-items-center rounded-full border border-ds-border text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-brand-cream/20 p-3">
+        <div className="flex-1 overflow-auto bg-ds-n75 p-3">
           {loading ? (
-            <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-2 text-muted-foreground">
+            <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-2 text-ds-text2">
               <Loader2 className="h-5 w-5 animate-spin" />
               <p className="text-sm">Loading document…</p>
             </div>
           ) : error ? (
             <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-3 px-6">
-              <p className="max-w-sm text-center text-sm text-brand-maroon">{error}</p>
+              <p className="max-w-sm text-center text-sm text-ds-e700">{error}</p>
               <button
                 type="button"
                 onClick={retry}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-cream px-3 py-1.5 text-xs font-semibold text-brand-dark hover:bg-brand-cream/30"
+                className="inline-flex items-center gap-1.5 h-9 rounded-full border border-ds-border bg-ds-n0 px-4 text-sm font-semibold text-ds-text transition-colors hover:bg-ds-p50 hover:text-ds-p700"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Try again
               </button>
@@ -200,7 +200,7 @@ export default function DocumentViewer({ open, title, doc, fetchFile, onClose })
             <iframe
               src={url}
               title={title ?? "Document"}
-              className="h-full min-h-[60vh] w-full rounded-lg border border-brand-cream/60 bg-white"
+              className="h-full min-h-[60vh] w-full rounded-xl border border-ds-border bg-white"
             />
           ) : (
             <div className="flex h-full min-h-[60vh] items-center justify-center">

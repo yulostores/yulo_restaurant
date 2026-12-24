@@ -10,8 +10,8 @@
 // (`ownerView.message`). The hold's internal note is staff-only and never in this response.
 
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Loader2 } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Download, Loader2 } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import { useToast } from "@/components/Toaster";
@@ -40,7 +40,9 @@ import {
 } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import {
+  HERO_TONE,
   MoneyLine,
+  PyBack,
   OrdersTable,
   PayoutDestinationCard,
   SectionError,
@@ -51,30 +53,25 @@ import {
 import { ReportIssueCard, ReportIssueDrawer } from "./issues";
 import { Button, Card, CardContent, CardHeader, PayScope } from "./ui";
 
-// The hero's colour and sentence follow the payout's state (Figma 144:6079 Paid — accent tint;
-// 144:6245 Failed — #fbe7df with the values and the sentence in #b3421e). States the frames don't
-// draw: on hold reads like failed (money held), scheduled / processing / not scheduled like
-// pending (#e3ecf8) — each with the server's own sentence.
+// The `.py-hero` tone and sentence follow the payout's state: Paid green, Failed red, On hold
+// amber; scheduled / processing / not scheduled blue — each with the server's own sentence.
 function heroState(statement, ownerView) {
   const status = ownerView?.status;
   if (status === "Paid") {
     return {
-      tint: "bg-[#e0efea]",
-      tone: "text-[#14594a]",
+      ...HERO_TONE.green,
       sentence: `Payout completed — ${rupees(statement.netPayoutPaise)} paid to the bank account ending ${statement.destinationLast4 ?? "—"} on ${dayLabel(statement.transfer?.paidAt)}.`,
     };
   }
   if (status === "Failed") {
     return {
-      tint: "bg-[#fbe7df]",
-      tone: "text-[#b3421e]",
+      ...HERO_TONE.red,
       sentence: `${statement.transfer?.lastFailure?.label ?? "The destination account could not accept the credit"}. ${rupees(statement.netPayoutPaise)} remains unpaid and retained for payout; this is not an additional fee.`,
     };
   }
   if (status === "On hold") {
     return {
-      tint: "bg-[#fbe7df]",
-      tone: "text-[#b3421e]",
+      ...HERO_TONE.amber,
       sentence: [
         ownerView?.message,
         statement.holdLabel ? `Reason: ${statement.holdLabel}.` : null,
@@ -84,8 +81,7 @@ function heroState(statement, ownerView) {
     };
   }
   return {
-    tint: "bg-[#e3ecf8]",
-    tone: "text-[#2d5da8]",
+    ...HERO_TONE.blue,
     sentence: ownerView?.message ?? null,
   };
 }
@@ -153,31 +149,20 @@ export default function StatementDetail() {
   }
 
   return (
-    <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-6xl pb-10">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <Link
-              to="/payments?tab=history"
-              className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" /> Payments
-            </Link>
-            <h1 className="text-2xl font-bold">
-              Statement &amp; payout detail
-            </h1>
-            {data ? (
-              <p className="text-sm text-muted-foreground">
-                {periodLabel(data.statement.period)}
-              </p>
-            ) : null}
-          </div>
+    <DashboardLayout
+      title="Statement & payout detail"
+      subtitle={data ? periodLabel(data.statement.period) : undefined}
+    >
+      <PayScope className="flex w-full flex-col gap-6 pb-10">
+        {/* `.py-bar`: back on the left, the statement picker on the right. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PyBack to="/payments?tab=history">Payments</PyBack>
           {overview.data?.statements?.length ? (
             <Select
               value={statementId}
               onValueChange={(id) => navigate(`/payments/statements/${id}`)}
             >
-              <SelectTrigger className="pay-figure h-[38px] w-auto min-w-[180px] gap-2 rounded-full border-[#14594a] bg-white px-5 text-[14px] font-semibold text-[#14594a] shadow-none">
+              <SelectTrigger className="h-10 w-auto min-w-[200px] gap-2 rounded-full owner:h-10 owner:bg-ds-n0 owner:px-4 owner:text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -192,7 +177,7 @@ export default function StatementDetail() {
         </div>
 
         {isLoading ? (
-          <p className="text-muted-foreground">Loading the statement…</p>
+          <p className="text-ds-text3">Loading the statement…</p>
         ) : isError ? (
           <SectionError>
             {errorMessage(
@@ -221,10 +206,11 @@ export default function StatementDetail() {
                 </Button>
                 {data.hasEntries ? (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     onClick={downloadCsv}
                     disabled={exportCsv.isPending}
                   >
+                    <Download />
                     Download CSV
                   </Button>
                 ) : null}
@@ -267,51 +253,50 @@ function Statement({ data, restaurantName, destination, downloads }) {
         : badge.label;
 
   return (
-    <div className="space-y-5">
-      {/* Hero — its tint and sentence follow the state */}
-      <div className={cn("rounded-[20px] px-6 py-5", hero.tint)}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.4fr_1fr_1.3fr_0.8fr]">
+    <div className="flex flex-col gap-6">
+      {/* `.py-hero` — its tone and sentence follow the state */}
+      <div className={cn("rounded-3xl p-6", hero.bg)}>
+        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[1.3fr_1fr_1.3fr_1fr]">
           <div>
-            <p className="text-[12px] font-medium uppercase leading-4 tracking-[0.02em] text-[#1a1d1b]">
+            <p className={cn("text-xs font-medium uppercase tracking-[0.4px]", hero.text)}>
               Net restaurant payout
             </p>
             <p
               className={cn(
-                "pay-figure mt-1 text-[24px] font-semibold leading-8",
-                statement.netPayoutPaise < 0
-                  ? "text-[#b3421e]"
-                  : "text-[#14594a]",
+                "mt-1 whitespace-nowrap text-[40px] font-bold leading-[1.2] tracking-[-0.8px] tabular-nums",
+                statement.netPayoutPaise < 0 ? "text-ds-e700" : hero.text,
               )}
             >
               {rupees(statement.netPayoutPaise)}
             </p>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">
+            <p className={cn("text-xs font-medium uppercase tracking-[0.4px]", hero.text)}>
               Settlement eligibility
             </p>
             <p
               className={cn(
-                "mt-2 text-[14px] font-medium",
-                statement.eligibility === "on_hold" && "text-[#b3421e]",
+                "mt-2 text-base font-semibold text-ds-text",
+                statement.eligibility === "on_hold" && "text-ds-e700",
               )}
             >
               {statement.eligibility === "on_hold" ? "On hold" : "Eligible"}
             </p>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">
+            <p className={cn("text-xs font-medium uppercase tracking-[0.4px]", hero.text)}>
               Bank-transfer status
             </p>
-            <p className={cn("mt-2 text-[14px] font-medium", hero.tone)}>
+            <p className={cn("mt-2 flex items-center gap-2 text-base font-semibold", hero.text)}>
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-current" />
               {ownerView?.status === "Failed"
                 ? "Failed · Retained for payout"
                 : transferLine}
             </p>
           </div>
           <div>
-            <p className="text-[12px] leading-4 text-[#596059]">Destination</p>
-            <p className="mt-2 text-[14px] font-medium">
+            <p className={cn("text-xs font-medium uppercase tracking-[0.4px]", hero.text)}>Destination</p>
+            <p className="mt-2 text-base font-semibold tabular-nums text-ds-text">
               {statement.destinationLast4
                 ? `•••• ${statement.destinationLast4}`
                 : "—"}
@@ -321,13 +306,8 @@ function Statement({ data, restaurantName, destination, downloads }) {
         {hero.sentence ? (
           <p
             className={cn(
-              "mt-4 text-[14px] leading-5",
-              ownerView?.status === "Paid"
-                ? "text-[#14594a]"
-                : "text-[#596059]",
-              (ownerView?.status === "Failed" ||
-                ownerView?.status === "On hold") &&
-                "text-[#1a1d1b]",
+              "mt-5 border-t border-black/10 pt-4 text-sm owner-dark:border-white/15",
+              hero.text,
             )}
           >
             {hero.sentence}
@@ -335,8 +315,8 @@ function Statement({ data, restaurantName, destination, downloads }) {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader className="pb-1">
               <h2>Statement summary · {periodLabel(statement.period)}</h2>
@@ -363,7 +343,7 @@ function Statement({ data, restaurantName, destination, downloads }) {
                 <MoneyLine
                   label="Bank reference"
                   value={
-                    <span className="font-mono text-[12px]">
+                    <span className="text-[13px] tabular-nums">
                       {statement.bankReference}
                     </span>
                   }
@@ -375,14 +355,14 @@ function Statement({ data, restaurantName, destination, downloads }) {
                 strong
               />
               {failed ? (
-                <p className="pb-3 text-[14px] leading-5 text-[#596059]">
+                <p className="pb-3 text-sm text-ds-text2">
                   Check that the account is active and can receive transfers.
                   Request a bank update if the details are incorrect.
                 </p>
               ) : null}
               {downloads}
               {failed ? (
-                <p className="mt-3 text-[12px] leading-4 text-[#596059]">
+                <p className="mt-3 text-xs text-ds-text3">
                   Retry timing is not available. A new attempt will appear when
                   confirmed; no retry date is guaranteed.
                 </p>
@@ -425,8 +405,8 @@ function Statement({ data, restaurantName, destination, downloads }) {
                   )}
                 </>
               ) : (
-                <p className="py-2 text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">
+                <p className="py-2 text-sm text-ds-text2">
+                  <span className="font-semibold text-ds-text">
                     Order breakdown unavailable
                   </span>{" "}
                   — the per-order figures for this week weren&apos;t recorded.
@@ -441,17 +421,15 @@ function Statement({ data, restaurantName, destination, downloads }) {
             </CardContent>
           </Card>
 
-          <div className="space-y-3">
-            <h2>Orders in this statement</h2>
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <OrdersTable
-                  rows={orders}
-                  empty="No orders in this statement."
-                />
-              </CardContent>
+          <div className="flex flex-col gap-3">
+            <Card className="flex flex-col gap-3 p-6">
+              <h2>Orders in this statement</h2>
+              <OrdersTable
+                rows={orders}
+                empty="No orders in this statement."
+              />
             </Card>
-            <p className="text-[12px] leading-4 text-[#596059]">
+            <p className="text-xs text-ds-text3">
               Free delivery is the delivery charge your restaurant bore.
               Settlement fees are on food orders; dine-in dues on orders paid at
               the table; the refund adjustment is the payment fee kept on a
@@ -460,10 +438,10 @@ function Statement({ data, restaurantName, destination, downloads }) {
           </div>
         </div>
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-4">
           <Card>
             <CardHeader className="pb-3">
-              <h2>Payout timeline</h2>
+              <h3>Payout timeline</h3>
             </CardHeader>
             <CardContent>
               <Steps steps={timelineSteps(timeline)} />

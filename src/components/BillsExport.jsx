@@ -8,7 +8,7 @@ import { Download } from "lucide-react";
 import { ownerApi } from "@/api/owner.api";
 import { useToast } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
@@ -85,27 +85,31 @@ export default function BillsExport({ restaurantId }) {
   const active = presets(today).find((p) => p.from === from && p.to === end);
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-5">
-        <div>
-          <h2 className="text-base font-bold">Download bills in Excel</h2>
-          <p className="text-sm text-muted-foreground">
+    <Card className="flex flex-col gap-4 p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
+            <Download className="h-5 w-5" />
+          </span>
+          <div>
+          <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">Download bills in Excel</h2>
+          <p className="text-sm leading-snug text-ds-text3">
             Every bill raised on the day or days you choose — with a day-wise summary, each bill&rsquo;s
             charges, and the dishes on it.
           </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {presets(today).map((p) => (
             <button
               key={p.label}
               type="button"
               onClick={() => pick(p)}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
+                "h-10 rounded-full border px-3 text-sm font-medium transition-colors",
                 active?.label === p.label
-                  ? "border-brand-orange bg-brand-orange/10 text-brand-orange"
-                  : "border-brand-cream bg-white text-[#5a403e] hover:bg-brand-cream/30",
+                  ? "border-ds-p500 bg-ds-p500 font-semibold text-white"
+                  : "border-ds-border bg-ds-n0 text-ds-text2 hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700",
               )}
             >
               {p.label}
@@ -114,7 +118,7 @@ export default function BillsExport({ restaurantId }) {
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
-          <div role="radiogroup" aria-label="Dates" className="flex rounded-lg border border-brand-cream p-0.5">
+          <div role="radiogroup" aria-label="Dates" className="flex rounded-xl bg-ds-n75 p-1">
             {[
               { value: "single", label: "Single day" },
               { value: "range", label: "Date range" },
@@ -129,8 +133,8 @@ export default function BillsExport({ restaurantId }) {
                   if (m.value === "range" && to < from) setTo(from);
                 }}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition",
-                  mode === m.value ? "bg-brand-gradient text-white" : "text-[#5a403e] hover:bg-brand-cream/30",
+                  "h-10 rounded-lg px-4 text-sm font-semibold transition-colors",
+                  mode === m.value ? "bg-ds-p500 text-white" : "text-ds-text2 hover:text-ds-text",
                 )}
               >
                 {m.label}
@@ -164,14 +168,13 @@ export default function BillsExport({ restaurantId }) {
             </div>
           ) : null}
 
-          <Button type="button" onClick={download} disabled={busy || Boolean(problem)}>
-            <Download className="mr-1.5 h-4 w-4" />
+          <Button type="button" size="lg" onClick={download} disabled={busy || Boolean(problem)}>
+            <Download />
             {busy ? "Preparing…" : "Download Excel"}
           </Button>
         </div>
 
-        {problem || error ? <p className="text-sm text-brand-maroon">{error || problem}</p> : null}
-      </CardContent>
+        {problem || error ? <p className="text-sm text-ds-e700">{error || problem}</p> : null}
     </Card>
   );
 }

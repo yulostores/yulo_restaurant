@@ -26,6 +26,7 @@ import {
 } from "@/hooks/owner/usePayoutAccount";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import { PyBack } from "./parts";
 import { Badge, Button, Card, CardContent, CardHeader, PayScope } from "./ui";
 
 const ACCOUNT_STATUS = {
@@ -99,12 +100,12 @@ function DetailRow({ label, sub, value, className }) {
   return (
     <div className={cn("flex items-start justify-between gap-4", className)}>
       <div>
-        <p className="text-sm">{label}</p>
+        <p className="text-[15px] text-ds-text2">{label}</p>
         {sub ? (
-          <p className="text-[11px] text-muted-foreground">{sub}</p>
+          <p className="mt-0.5 text-xs text-ds-text3">{sub}</p>
         ) : null}
       </div>
-      {value != null ? <p className="text-sm font-medium">{value}</p> : null}
+      {value != null ? <p className="text-[15px] font-medium text-ds-text">{value}</p> : null}
     </div>
   );
 }
@@ -121,18 +122,20 @@ function DestinationCard({ account, onUpdate }) {
           <h2>Destination bank account</h2>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-dashed border-[#e3dfd4] bg-[#efece4] px-4 py-4">
-            <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-[#14594a]" />
+          <div className="flex items-start gap-3 rounded-2xl border border-dashed border-ds-border bg-ds-n25 p-4">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
+              <Landmark className="h-5 w-5" />
+            </span>
             <div>
               <p className="text-sm font-semibold">No bank account yet</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-ds-text3">
                 Add the account your weekly payouts should go to. Yulo verifies
                 it against a cancelled cheque or statement before the first
                 payout.
               </p>
             </div>
           </div>
-          <Button type="button" onClick={onUpdate} className="h-10 px-5">
+          <Button type="button" onClick={onUpdate}>
             Add bank account
           </Button>
         </CardContent>
@@ -147,28 +150,28 @@ function DestinationCard({ account, onUpdate }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-2xl font-semibold tracking-wide">
+          <p className="text-[28px] font-bold tracking-[-0.4px] tabular-nums">
             {masked(account.accountNumberLast4)}
           </p>
           <Badge variant={status.variant}>{status.label}</Badge>
         </div>
 
         {account.status === "rejected" && account.rejectionReason ? (
-          <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-[#b3421e]">
+          <p className="rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700">
             <span className="font-semibold">Reason from Yulo: </span>
             {account.rejectionReason}
           </p>
         ) : null}
         {account.status === "pending_verification" ? (
-          <p className="rounded-lg bg-[#FFF7ED] px-4 py-3 text-sm text-[#9A3412]">
+          <p className="rounded-2xl bg-ds-w100 px-4 py-3 text-sm text-ds-w700">
             Yulo is checking this account against your proof document. Payouts
             start once it&apos;s verified.
           </p>
         ) : null}
 
         <div>
-          <p className="text-[11px] text-muted-foreground">Account holder</p>
-          <p className="text-sm font-medium">
+          <p className="text-xs text-ds-text3">Account holder</p>
+          <p className="text-[15px] font-medium">
             {account.accountHolderName ?? "—"}
           </p>
         </div>
@@ -176,17 +179,15 @@ function DestinationCard({ account, onUpdate }) {
           label="Bank & IFSC"
           sub="Full banking details are protected"
           value="Masked"
-          className="border-b border-[#e3dfd4] pb-4"
+          className="border-b border-ds-border pb-4"
         />
 
         {/* A change request — the verified account above keeps receiving payouts meanwhile. */}
         {change && changeStatus ? (
           <div
             className={cn(
-              "space-y-2 rounded-lg border px-4 py-3",
-              change.status === "rejected"
-                ? "border-red-200 bg-red-50"
-                : "border-[#e3dfd4] bg-[#efece4]",
+              "space-y-2 rounded-2xl px-4 py-3",
+              change.status === "rejected" ? "bg-ds-e100" : "bg-ds-n75",
             )}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -204,12 +205,12 @@ function DestinationCard({ account, onUpdate }) {
               </p>
             ) : null}
             {change.status === "rejected" && change.rejectionReason ? (
-              <p className="text-sm text-[#b3421e]">
+              <p className="text-sm text-ds-e700">
                 <span className="font-semibold">Change rejected: </span>
                 {change.rejectionReason}
               </p>
             ) : null}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-ds-text3">
               {change.status === "rejected"
                 ? "Your verified account stays your payout destination. You can request a change again."
                 : `Requested ${payoutDay(change.requestedAt)}. Payouts keep going to the account ending ${account.accountNumberLast4} until Yulo verifies the new one.`}
@@ -217,7 +218,7 @@ function DestinationCard({ account, onUpdate }) {
           </div>
         ) : null}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-ds-text3">
           {account.status === "verified"
             ? "Confirm your details before requesting a change to Yulo Stores."
             : "Check your details before saving — Yulo reviews every change."}
@@ -245,33 +246,33 @@ function PayoutScheduleCard({ isApproved, settings, loading, error }) {
         <DetailRow
           label="Bank payout frequency"
           value="Weekly"
-          className="border-b border-[#e3dfd4] pb-3"
+          className="border-b border-ds-border pb-3"
         />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-ds-text2">
           Eligible earnings are included in a weekly payout. Review the
           statement for the scheduled date and the amount to be sent.
         </p>
         {!isApproved ? (
-          <div className="rounded-lg bg-[#efece4] px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-2xl bg-ds-n75 px-4 py-3 text-sm text-ds-text2">
             Payouts start once your restaurant is approved.
           </div>
         ) : loading ? (
-          <div className="rounded-lg bg-[#efece4] px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-2xl bg-ds-n75 px-4 py-3 text-sm text-ds-text2">
             Loading the payout schedule…
           </div>
         ) : error ? (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-[#b3421e]">
+          <div className="rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700">
             {errorMessage(
               error,
               "Couldn't load the payout schedule. Refresh the page to try again.",
             )}
           </div>
         ) : next ? (
-          <div className="rounded-[12px] bg-[#e0efea] px-4 py-3">
-            <p className="text-[14px] font-semibold text-[#14594a]">
+          <div className="rounded-2xl bg-ds-i100 px-4 py-3 text-ds-i700">
+            <p className="text-sm font-semibold">
               Next scheduled payout · {payoutDay(next.scheduledFor)}
             </p>
-            <p className="mt-1 text-[14px] text-[#0e4237]">
+            <p className="mt-1 text-sm tabular-nums">
               {rupees(next.netPaise)} for {periodLabel(next.period)}
               {next.destinationLast4
                 ? `, to the account ending ${next.destinationLast4}`
@@ -280,15 +281,15 @@ function PayoutScheduleCard({ isApproved, settings, loading, error }) {
             </p>
             <Link
               to={`/payments/statements/${next.statementId}`}
-              className="mt-2 inline-block text-sm font-medium text-[#14594a] hover:underline"
+              className="py-link mt-2 inline-block !text-inherit"
             >
               View statement &amp; payout
             </Link>
           </div>
         ) : (
-          <div className="rounded-lg bg-[#efece4] px-4 py-3">
+          <div className="rounded-2xl bg-ds-n75 px-4 py-3">
             <p className="text-sm font-semibold">Not scheduled yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-ds-text2">
               The date appears here as soon as Yulo schedules your next weekly
               payout.
             </p>
@@ -313,35 +314,27 @@ export default function BankPayoutSettings() {
   });
 
   return (
-    <DashboardLayout>
-      <PayScope className="mx-auto w-full max-w-6xl pb-10">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold">Bank &amp; payout settings</h1>
-            <p className="text-sm text-muted-foreground">
-              Manage the destination for your weekly restaurant payouts.
-            </p>
-          </div>
+    <DashboardLayout subtitle="Manage the destination for your weekly restaurant payouts.">
+      <PayScope className="flex w-full flex-col gap-6 pb-10">
+        <div className="flex items-center">
           {/* Before approval the Payments pages are locked, so this goes back to Store Settings. */}
-          <Button asChild variant="outline">
-            <Link to={isApproved ? "/payments" : "/store-settings"}>
-              {isApproved ? "Back to payments" : "Back to store settings"}
-            </Link>
-          </Button>
+          <PyBack to={isApproved ? "/payments" : "/store-settings"}>
+            {isApproved ? "Back to payments" : "Back to store settings"}
+          </PyBack>
         </div>
 
         {isLoading ? (
-          <p className="text-muted-foreground">Loading your bank account…</p>
+          <p className="text-ds-text3">Loading your bank account…</p>
         ) : isError ? (
-          <p className="text-[#b3421e]">
+          <p className="rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700">
             {errorMessage(
               error,
               "Couldn't load your bank account. Refresh the page to try again.",
             )}
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.75fr_1fr]">
-            <div className="space-y-5">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="flex min-w-0 flex-col gap-6">
               <DestinationCard
                 account={account}
                 onUpdate={() => setFormOpen(true)}
@@ -357,7 +350,7 @@ export default function BankPayoutSettings() {
                   <h2>T+2 clearance is not a bank payout</h2>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-ds-text2">
                     Razorpay clears individual payments in two days. After
                     eligibility checks, amounts are grouped into a weekly bank
                     payout; clearance alone does not confirm a bank transfer.
@@ -366,40 +359,35 @@ export default function BankPayoutSettings() {
               </Card>
             </div>
 
-            <div className="space-y-5">
+            <div className="flex flex-col gap-4">
               <Card>
                 <CardHeader className="pb-3">
-                  <h2>How your money reaches you</h2>
+                  <h3>How your money reaches you</h3>
                 </CardHeader>
-                <CardContent>
-                  <ol>
-                    {MONEY_STEPS.map((step, i) => {
-                      const last = i === MONEY_STEPS.length - 1;
-                      return (
-                        <li key={step.title} className="flex gap-3">
-                          <div className="flex flex-col items-center">
-                            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#14594a]" />
-                            {!last ? (
-                              <span className="w-px flex-1 bg-[#e3dfd4]" />
-                            ) : null}
-                          </div>
-                          <div className={last ? "pb-0" : "pb-4"}>
-                            <p className="text-sm font-semibold">
-                              {step.title}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {step.detail}
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
+                <CardContent className="pt-0">
+                  {/* `.py-how`: numbered steps in 22px outlined circles. */}
+                  <ol className="flex flex-col gap-3">
+                    {MONEY_STEPS.map((step, i) => (
+                      <li key={step.title} className="flex gap-2.5">
+                        <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border border-ds-border text-xs text-ds-text2">
+                          {i + 1}
+                        </span>
+                        <div>
+                          <p className="text-sm font-semibold text-ds-text">
+                            {step.title}
+                          </p>
+                          <p className="text-[13px] leading-[1.45] text-ds-text2">
+                            {step.detail}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
                   </ol>
                 </CardContent>
               </Card>
-              <div className="rounded-[20px] bg-[#fcf1d4] p-5">
-                <h2 className="text-[#6b4700]">Yulo money is separate</h2>
-                <p className="mt-2 text-sm text-[#6b4700]">
+              <div className="flex flex-col gap-1 rounded-2xl bg-ds-w100 p-5">
+                <h3 className="!text-ds-w700">Yulo money is separate</h3>
+                <p className="text-sm text-ds-w700">
                   Customer-paid platform and delivery charges go directly to
                   Yulo, not to your bank account as restaurant earnings.
                 </p>

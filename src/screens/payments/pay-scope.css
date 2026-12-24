@@ -1,104 +1,89 @@
 /*
- * The Payments & Payouts design system (Figma "Yulo — Settlement panels", owner frames 144:*),
- * applied ONLY inside `.pay-scope` — the payment screens' root element and their modals. The
- * rest of the portal keeps its own look (styles.css), so nothing here may reach outside the scope
- * except the canvas colour of a page that contains one.
- *
- * Tokens: accent #14594a / tint #e0efea / label #0e4237 · canvas #f5f3ee · border #e3dfd4 ·
- * sunken #efece4 · text #1a1d1b / #596059 / #6f766f · Geist (body, headings), Plus Jakarta Sans
- * (figures, buttons, badges), IBM Plex Mono (ids).
+ * Payments & Payouts, inside `.pay-scope` (the payment screens' root and their modals).
+ * Drawn in the owner redesign's vocabulary (restaurant_redesign.html `.py-*`): every colour is
+ * a theme token from owner-theme.css, so light and dark mode both work. Nothing here may reach
+ * outside the scope.
  */
 
 .pay-scope {
-  --pay-accent: #14594a;
-  --pay-accent-tint: #e0efea;
-  --pay-accent-label: #0e4237;
-  --pay-canvas: #f5f3ee;
-  --pay-border: #e3dfd4;
-  --pay-sunken: #efece4;
-  --pay-text: #1a1d1b;
-  --pay-text-2: #596059;
-  --pay-text-3: #6f766f;
-  font-family: "Geist", "Manrope", sans-serif;
-  color: var(--pay-text);
+  color: var(--text-primary);
 }
 
-/* The page canvas behind a payment screen (the layout's own background and sticky header bar). */
-.min-h-screen:has(.pay-scope),
-.min-h-screen:has(.pay-scope) .sticky {
-  background-color: #f5f3ee;
-}
-
-/* Headings: Geist semibold, never the portal's serif, never squeezed to 12ch. */
+/* Headings: the redesign `.h1` / `.h2` / a 16px card sub-heading. Never the old serif. */
 .pay-scope h1,
 .pay-scope h2,
 .pay-scope h3 {
-  font-family: "Geist", sans-serif;
+  font-family: inherit;
   max-width: none;
-  letter-spacing: normal;
-  color: var(--pay-text);
+  color: var(--text-primary);
 }
 .pay-scope h1 {
-  font-size: 30px;
-  line-height: 36px;
-  font-weight: 600;
-  letter-spacing: -0.3px;
+  font-size: 32px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.64px;
 }
 .pay-scope h2 {
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 .pay-scope h3 {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 1.4;
   font-weight: 600;
+  letter-spacing: normal;
 }
 
 .pay-scope .text-muted-foreground {
-  color: var(--pay-text-2);
-}
-.pay-scope .font-mono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--text-secondary);
 }
 .pay-scope .pay-figure {
-  font-family: "Plus Jakarta Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Tables: sentence-case 12px header on the sunken colour, centred 14px cells, first column left. */
-.pay-scope table thead tr {
-  background-color: var(--pay-sunken);
-  border-color: var(--pay-border);
-}
-.pay-scope table th {
-  height: auto;
-  padding: 12px 14px;
+/* Tables (`.py-t`): the ui/table head band and rows, kept on one line, figures tabular. */
+.pay-scope table th,
+.pay-scope table td {
   white-space: nowrap;
-  font-family: "Geist", sans-serif;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--pay-text-2);
-  text-transform: none;
-  letter-spacing: normal;
-  text-align: center;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 .pay-scope table td {
-  padding: 14px 14px;
-  white-space: nowrap;
   font-size: 14px;
-  line-height: 20px;
-  text-align: center;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
-.pay-scope table tbody tr {
-  border-color: var(--pay-border);
-}
-.pay-scope table th:first-child,
 .pay-scope table td:first-child {
-  text-align: left;
-  padding-left: 20px;
+  color: var(--text-primary);
+  font-weight: 500;
 }
-.pay-scope table th:last-child,
-.pay-scope table td:last-child {
-  padding-right: 20px;
+.pay-scope table td .font-medium,
+.pay-scope table td.font-medium,
+.pay-scope table td.font-semibold {
+  color: var(--text-primary);
+}
+/* `.py-t .badge`: 24px, 12px inside tables. */
+.pay-scope table td .pay-badge {
+  height: 24px;
+  font-size: 12px;
+  padding: 2px 10px;
+}
+
+/* `.py-link`: underlined primary-text link with a soft underline. */
+.pay-scope .py-link {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--neutral-200);
+  transition: text-decoration-color 150ms ease;
+}
+.pay-scope .py-link:hover {
+  text-decoration-color: currentColor;
+}
+.pay-scope .py-link:disabled {
+  opacity: 0.4;
 }

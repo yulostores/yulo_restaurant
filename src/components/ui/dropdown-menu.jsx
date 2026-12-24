@@ -16,7 +16,7 @@ const DropdownMenuContent = React.forwardRef(
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md owner:rounded-2xl owner:border-ds-border owner:bg-ds-card owner:p-1.5 owner:shadow-e3 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           className,
         )}
         {...props}
@@ -31,7 +31,7 @@ const DropdownMenuItem = React.forwardRef(
     <DropdownMenuPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-[#24190f] outline-none transition-colors focus:bg-[#f5ede4] focus:text-[#24190f] data-[highlighted]:bg-[#f5ede4] data-[highlighted]:text-[#24190f] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-[#24190f] outline-none transition-colors focus:bg-[#f5ede4] focus:text-[#24190f] data-[highlighted]:bg-[#f5ede4] data-[highlighted]:text-[#24190f] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 owner:rounded-xl owner:px-3 owner:py-2 owner:text-ds-text owner:focus:bg-ds-p50 owner:focus:text-ds-p700 owner:data-[highlighted]:bg-ds-p50 owner:data-[highlighted]:text-ds-p700",
         inset && "pl-8",
         className,
       )}

@@ -1,0 +1,343 @@
+/* The owner portal's redesign (Downloads/restaurant_redesign.html, Dec 2026): its tokens,
+   light and dark, exactly as the design defines them.
+
+   Scoped to <html class="owner-ui"> (src/lib/ownerTheme.js turns it on for the owner and
+   manager screens and the owner login), so the customer menu and the staff apps keep their
+   look. Inside the scope the older palettes are repainted too — the shadcn HSL variables
+   and the `brand-*` colours — which is what carries the new look onto every screen. */
+
+/* ── Design tokens (light) ─────────────────────────────────────────────────────────────── */
+:root {
+  --primary-50: #fdeee6;
+  --primary-100: #fae9e2;
+  --primary-200: #f7c9b8;
+  --primary-300: #f2a459;
+  --primary-400: #f0592a;
+  --primary-500: #ff5f00;
+  --primary-700: #d9480f;
+  --primary-900: #7a2e0a;
+  --success-100: #e8f8ed;
+  --success-500: #22a853;
+  --success-700: #17803d;
+  --warning-100: #fff8e1;
+  --warning-500: #f59e0b;
+  --warning-700: #b45309;
+  --error-100: #fce8e8;
+  --error-500: #e53e3e;
+  --error-700: #b91c1c;
+  --info-100: #e8f0fe;
+  --info-500: #3b73d4;
+  --info-700: #1e4e8c;
+  --neutral-0: #ffffff;
+  --neutral-25: #fafaf8;
+  --neutral-50: #fdf6f3;
+  --neutral-75: #f5f5f5;
+  --neutral-100: #e8e2d9;
+  --neutral-200: #d7d7d7;
+  --neutral-500: #999999;
+  --neutral-600: #666666;
+  --neutral-900: #1a1a1a;
+  --border-card: #f0ece6;
+  --surface-app-bg: var(--neutral-25);
+  --surface-card: var(--neutral-0);
+  --border-default: var(--neutral-100);
+  --text-primary: var(--neutral-900);
+  --text-secondary: var(--neutral-600);
+  --text-tertiary: var(--neutral-500);
+  --elevation-1: 0px 1px 2px rgba(26, 26, 26, 0.04), 0px 4px 12px rgba(26, 26, 26, 0.06);
+  --elevation-2-primary: 0px 8px 20px rgba(255, 95, 0, 0.28);
+  --elevation-3: 0px 24px 48px rgba(26, 26, 26, 0.18);
+  --ds-font: "Plus Jakarta Sans", "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  --ds-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Owner portal, light ───────────────────────────────────────────────────────────────── */
+html.owner-ui {
+  --font-sans: "Plus Jakarta Sans";
+
+  /* shadcn (index.css) as HSL channels */
+  --background: 60 17% 98%;
+  --foreground: 0 0% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+  --primary: 22 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 10%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 40%;
+  --accent: 21 85% 95%;
+  --accent-foreground: 17 87% 45%;
+  --destructive: 0 76% 57%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 36 25% 88%;
+  --input: 36 25% 88%;
+  --ring: 22 100% 50%;
+  --radius: 1.25rem;
+
+  /* brand-* (RGB channels) onto the redesign's palette */
+  --brand-red: 217 72 15; /* primary-700 */
+  --brand-orange: 255 95 0; /* primary-500 */
+  --brand-maroon: 185 28 28; /* error-700 */
+  --brand-cream: 240 236 230; /* border-card */
+  --brand-cream2: 253 238 230; /* primary-50 */
+  --brand-dark: 26 26 26; /* text-primary */
+  --brand-dark2: 26 26 26;
+  --brand-page: 250 250 248; /* app background */
+  --brand-saffron: 242 164 89; /* primary-300 */
+  --brand-green: 23 128 61; /* success-700 */
+  --brand-gradient: linear-gradient(var(--primary-500), var(--primary-500));
+  --brand-gradient-v: linear-gradient(var(--primary-500), var(--primary-500));
+  --sidebar-gradient: linear-gradient(var(--neutral-0), var(--neutral-0));
+
+  background: var(--surface-app-bg);
+}
+
+html.owner-ui body {
+  font-family: var(--ds-font);
+  color: var(--text-primary);
+  background: var(--surface-app-bg);
+  -webkit-font-smoothing: antialiased;
+}
+/* styles.css paints a soft radial glow over the old beige background — not part of the
+   redesign's flat surfaces. */
+html.owner-ui body::before {
+  display: none;
+}
+/* styles.css sets every h1–h3 in Fraunces; the redesign is one sans family throughout. */
+/* :where() keeps this at element specificity, so a heading's own leading-/tracking- classes win. */
+:where(html.owner-ui) h1,
+:where(html.owner-ui) h2,
+:where(html.owner-ui) h3,
+:where(html.owner-ui) h4 {
+  font-family: var(--ds-font);
+  letter-spacing: -0.01em;
+  /* styles.css caps h1 at 12ch and sets a tight 1.08 line-height for its old hero. */
+  max-width: none;
+  line-height: inherit;
+}
+/* Low specificity so fields that draw their own focus (focus-visible:outline-none) keep just their border. */
+:where(html.owner-ui) :focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+html.owner-ui ::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* The redesign's page entrance (`.page`). */
+@keyframes ds-page-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ds-page {
+  animation: ds-page-in 0.32s var(--ds-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-page {
+    animation: none;
+  }
+}
+
+/* ── Owner portal, dark ────────────────────────────────────────────────────────────────── */
+html.owner-ui[data-theme="dark"] {
+  color-scheme: dark;
+  --neutral-0: #1e1a17;
+  --neutral-25: #24201c;
+  --neutral-50: #2a221d;
+  --neutral-75: #2c2622;
+  --neutral-100: #3a332d;
+  --neutral-200: #4a423b;
+  --neutral-500: #8f857d;
+  --neutral-600: #b9aea6;
+  --neutral-900: #f4eee9;
+  --border-card: #2c2622;
+  --border-default: #3a332d;
+  --surface-app-bg: #141210;
+  --surface-card: var(--neutral-0);
+  --text-primary: #f4eee9;
+  --text-secondary: #b9aea6;
+  --text-tertiary: #8f857d;
+  --primary-50: #3a2014;
+  --primary-100: #43230f;
+  --primary-200: #6b3517;
+  --primary-300: #c2742f;
+  --primary-400: #ff7a3d;
+  --primary-500: #ff5f00;
+  --primary-700: #ff7a33;
+  --primary-900: #ffb08a;
+  --success-100: #173022;
+  --success-500: #3cc46e;
+  --success-700: #6bd897;
+  --warning-100: #3a2d10;
+  --warning-500: #f5a524;
+  --warning-700: #f7c15c;
+  --error-100: #3d1a1a;
+  --error-500: #f05252;
+  --error-700: #ff8a8a;
+  --info-100: #182640;
+  --info-500: #5b8def;
+  --info-700: #9cc0ff;
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.28);
+  --elevation-2-primary: 0 8px 20px rgba(255, 95, 0, 0.22);
+  --elevation-3: 0 24px 48px rgba(0, 0, 0, 0.5);
+
+  --background: 30 11% 7%;
+  --foreground: 27 33% 94%;
+  --card: 26 13% 10%;
+  --card-foreground: 27 33% 94%;
+  --popover: 26 13% 10%;
+  --popover-foreground: 27 33% 94%;
+  --secondary: 24 13% 15%;
+  --secondary-foreground: 27 33% 94%;
+  --muted: 24 13% 15%;
+  --muted-foreground: 25 12% 69%;
+  --accent: 19 49% 15%;
+  --accent-foreground: 21 100% 60%;
+  --destructive: 0 84% 63%;
+  --border: 28 13% 20%;
+  --input: 28 13% 20%;
+
+  --brand-red: 255 122 51;
+  --brand-orange: 255 95 0;
+  --brand-maroon: 255 138 138;
+  --brand-cream: 58 51 45;
+  --brand-cream2: 58 32 20;
+  --brand-dark: 244 238 233;
+  --brand-dark2: 244 238 233;
+  --brand-page: 20 18 16;
+  --brand-saffron: 194 116 47;
+  --brand-green: 107 216 151;
+}
+html.owner-ui[data-theme="dark"] img {
+  opacity: 0.94;
+}
+html.owner-ui[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #4a423b;
+}
+
+/* Dark bridge: colours still written as literals in screens that were not moved onto the
+   tokens (manager screens, shared notices, older components). Each maps to the token it
+   stands for. Matched with [class~="…" i] — case-insensitive, because the same hex is
+   written as #FFFAF7 in one file and #fffaf7 in another. The :where() keeps these at
+   (0,1,0): they beat the plain literal (this file loads after Tailwind's) but lose to any
+   `owner:` token class on the same element. */
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-white" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FAFAF8]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FCFAF7]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFFAF7]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF8F5]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#fffaf7]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF5EE]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF6EF]" i] {
+  background-color: var(--surface-card);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#efece4]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#f5ede4]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#F3F4F6]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#efe6df]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-gray-50" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-gray-100" i] {
+  background-color: var(--neutral-75);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF0E6]" i] {
+  background-color: var(--primary-50);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#E8F5EC]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#e0efea]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#F1F9F3]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#EDFAF0]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-emerald-50" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-green-50" i] {
+  background-color: var(--success-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FCE9E4]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#fbe7df]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-red-50" i] {
+  background-color: var(--error-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF3E0]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF7ED]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#fcf1d4]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#FFF4E5]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-amber-50" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-orange-50" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-yellow-50" i] {
+  background-color: var(--warning-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#E7F0FB]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-[#EEF4FB]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="bg-blue-50" i] {
+  background-color: var(--info-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#24190f]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#23180E]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#1a1d1b]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-gray-900" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-gray-800" i] {
+  color: var(--text-primary);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#5a403e]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#596059]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#6b503b]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#7a6555]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#8a6f5a]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#5F5F5F]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-gray-500" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-gray-600" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-gray-700" i] {
+  color: var(--text-secondary);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#14594a]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#2E7D32]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-emerald-700" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-green-700" i] {
+  color: var(--success-700);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#b3421e]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#D9480F]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#8a4b16]" i] {
+  color: var(--primary-700);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#6b4700]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#8A4B00]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-amber-700" i] {
+  color: var(--warning-700);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#B11226]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-red-600" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-red-700" i] {
+  color: var(--error-700);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#1565C0]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#1f3b5c]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-[#0d2f57]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="text-blue-700" i] {
+  color: var(--info-700);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#e3dfd4]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#F6EFE9]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#F5DFCE]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#E2DFDE]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-gray-200" i] {
+  border-color: var(--border-default);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#FBEFC9]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#F5C99B]" i] {
+  border-color: var(--warning-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#BFE3CB]" i] {
+  border-color: var(--success-100);
+}
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#cddcf0]" i],
+:where(html.owner-ui[data-theme="dark"]) [class~="border-[#BBD4F1]" i] {
+  border-color: var(--info-100);
+}

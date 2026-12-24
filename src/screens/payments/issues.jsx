@@ -55,30 +55,30 @@ import { Badge, Button } from "./ui";
 export function ContextCard({ context }) {
   if (!context) return null;
   return (
-    <div className="rounded-[12px] bg-[#efece4] px-4 py-4">
+    <div className="rounded-2xl bg-ds-n75 px-4 py-[18px]">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium">{context.title}</p>
         {context.badge ? <StatusBadge badge={context.badge} /> : null}
       </div>
       {context.amountPaise != null ? (
-        <p className="pay-figure mt-1 text-[24px] font-semibold text-[#14594a]">
+        <p className="mt-1 text-2xl font-bold tabular-nums text-ds-text">
           {rupees(context.amountPaise)}
         </p>
       ) : null}
       {context.lines?.filter(Boolean).map((line) => (
-        <p key={line} className="mt-1 text-[12px] leading-4 text-[#596059]">
+        <p key={line} className="mt-1 text-xs text-ds-text2">
           {line}
         </p>
       ))}
       {context.reference ? (
-        <p className="mt-1 font-mono text-[12px] text-[#1a1d1b]">
+        <p className="mt-1 text-xs tabular-nums text-ds-text">
           {context.reference}
         </p>
       ) : null}
       {context.link ? (
         <Link
           to={context.link.to}
-          className="mt-3 inline-block text-sm font-medium text-[#14594a] hover:underline"
+          className="py-link mt-3 inline-block"
         >
           {context.link.label}
         </Link>
@@ -168,25 +168,25 @@ function AttachmentPicker({
         onChange={pick}
       />
       {file ? (
-        <div className="flex items-center gap-3 rounded-lg bg-[#efece4] px-3 py-2.5">
-          <FileText className="h-4 w-4 shrink-0 text-[#14594a]" />
+        <div className="flex items-center gap-3 rounded-xl bg-ds-n75 px-3 py-2.5">
+          <FileText className="h-4 w-4 shrink-0 text-ds-p700" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-ds-text3">
               {fileMeta({ mimeType: file.type, size: file.size })}
             </p>
           </div>
           <button
             type="button"
             onClick={() => window.open(URL.createObjectURL(file), "_blank")}
-            className="text-xs font-semibold text-[#14594a] hover:underline"
+            className="text-xs font-semibold text-ds-p700 hover:underline"
           >
             View
           </button>
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="text-xs font-semibold text-[#b3421e] hover:underline"
+            className="text-xs font-semibold text-ds-e700 hover:underline"
           >
             Remove
           </button>
@@ -201,11 +201,11 @@ function AttachmentPicker({
         </Button>
       )}
       {error ? (
-        <p role="alert" className="mt-1 text-[11px] text-[#b3421e]">
+        <p role="alert" className="mt-1 text-xs text-ds-e700">
           {error}
         </p>
       ) : (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-xs text-ds-text3">
           PDF, JPG or PNG, up to 5 MB.
         </p>
       )}
@@ -216,16 +216,16 @@ function AttachmentPicker({
 function Field({ label, htmlFor, required, optional, error, children }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-xs font-semibold">
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-ds-text">
         {label}
-        {required ? <span className="text-[#b3421e]"> *</span> : null}
+        {required ? <span className="text-ds-e700"> *</span> : null}
         {optional ? (
-          <span className="font-normal text-muted-foreground"> · Optional</span>
+          <span className="text-xs font-normal text-ds-text3"> · Optional</span>
         ) : null}
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-[11px] text-[#b3421e]">
+        <p role="alert" className="text-xs text-ds-e700">
           {error}
         </p>
       ) : null}
@@ -254,7 +254,7 @@ function Drawer({ title, subtitle, onClose, children, labelledBy }) {
   }, [onClose]);
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40"
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 owner:bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
@@ -265,25 +265,25 @@ function Drawer({ title, subtitle, onClose, children, labelledBy }) {
         className="flex-1 cursor-default"
         onClick={onClose}
       />
-      <div className="flex h-full w-full max-w-[520px] flex-col overflow-y-auto bg-white shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#e3dfd4] px-6 py-5">
+      <div className="flex h-full w-full max-w-[520px] flex-col overflow-y-auto bg-ds-card shadow-e3 sm:rounded-l-[20px]">
+        <div className="flex items-start justify-between gap-4 border-b border-ds-border px-6 py-5">
           <div>
-            <h2 id={labelledBy} className="text-xl font-bold">
+            <h2 id={labelledBy}>
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+              <p className="mt-0.5 text-sm text-ds-text3">{subtitle}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 text-sm font-medium text-[#14594a] hover:underline"
+            className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text"
           >
             <X className="h-4 w-4" /> Close
           </button>
         </div>
-        <div className="flex-1 px-6 py-5">{children}</div>
+        <div className="flex-1 p-6">{children}</div>
       </div>
     </div>
   );
@@ -365,10 +365,10 @@ function ReportForm({ link, context, defaultType, onSubmitted, onCancel }) {
               aria-checked={issueType === t.value}
               onClick={() => setIssueType(t.value)}
               className={cn(
-                "rounded-full border px-4 py-2 text-sm font-medium",
+                "h-10 rounded-full border px-3.5 text-sm font-medium transition-colors",
                 issueType === t.value
-                  ? "border-[#14594a] bg-[#14594a] text-white"
-                  : "border-[#14594a]/40 bg-white text-[#14594a] hover:bg-[#e0efea]",
+                  ? "border-ds-p500 bg-ds-p500 font-semibold text-white"
+                  : "border-ds-border bg-ds-n0 text-ds-text2 hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700",
               )}
             >
               {t.label}
@@ -429,12 +429,12 @@ function ReportForm({ link, context, defaultType, onSubmitted, onCancel }) {
           onChange={(e) => setContactPhone(e.target.value)}
         />
       </Field>
-      <p className="-mt-3 text-[11px] text-muted-foreground">
+      <p className="-mt-3 text-xs text-ds-text3">
         We&apos;ll use these details to contact you about this payment issue.
       </p>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={create.isPending} className="h-10 px-5">
+        <Button type="submit" disabled={create.isPending}>
           {create.isPending ? <Loader2 className="animate-spin" /> : null}
           Submit payment issue
         </Button>
@@ -447,7 +447,7 @@ function ReportForm({ link, context, defaultType, onSubmitted, onCancel }) {
           Cancel
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">{PRIVACY_NOTE}</p>
+      <p className="text-xs text-ds-text3">{PRIVACY_NOTE}</p>
     </form>
   );
 }
@@ -456,11 +456,11 @@ function ReportForm({ link, context, defaultType, onSubmitted, onCancel }) {
 
 function AttachmentRow({ attachment, onOpen, opening }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-[#e3dfd4] px-3 py-2">
-      <FileText className="h-4 w-4 shrink-0 text-[#14594a]" />
+    <div className="flex items-center gap-3 rounded-xl border border-ds-border px-3 py-2">
+      <FileText className="h-4 w-4 shrink-0 text-ds-p700" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm">{attachment.name}</p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-ds-text3">
           {fileMeta(attachment)}
         </p>
       </div>
@@ -468,7 +468,7 @@ function AttachmentRow({ attachment, onOpen, opening }) {
         type="button"
         onClick={() => onOpen(attachment._id)}
         disabled={opening}
-        className="text-xs font-semibold text-[#14594a] hover:underline disabled:opacity-60"
+        className="text-xs font-semibold text-ds-p700 hover:underline disabled:opacity-60"
       >
         View attachment
       </button>
@@ -559,15 +559,15 @@ export function TicketPanel({ ticket }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-mono text-xs">{ticket.ticketNumber}</p>
+          <p className="text-[13px] font-medium text-ds-text2">{ticket.ticketNumber}</p>
           <Badge variant={badge.variant}>{badge.label}</Badge>
         </div>
-        <p className="text-sm font-semibold">
+        <p className="text-base font-semibold">
           {issueTypeLabel(ticket.issueType)}
         </p>
         <p className="whitespace-pre-line text-sm">{ticket.description}</p>
         {ticket.descriptionRedacted ? (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-ds-text3">
             Numbers that looked like account, card or OTP details were hidden.
           </p>
         ) : null}
@@ -588,7 +588,7 @@ export function TicketPanel({ ticket }) {
       </div>
 
       {awaiting && ticket.awaitingInformation ? (
-        <div className="rounded-xl border border-[#FCD9B8] bg-[#FFF7ED] px-4 py-3 text-sm text-[#9A3412]">
+        <div className="rounded-2xl bg-ds-w100 px-4 py-3 text-sm text-ds-w700">
           <p className="font-semibold">Yulo needs more information</p>
           <p className="mt-1 whitespace-pre-line">
             {ticket.awaitingInformation}
@@ -597,16 +597,16 @@ export function TicketPanel({ ticket }) {
       ) : null}
 
       <section>
-        <h3 className="mb-3 text-base font-bold">
+        <h3 className="mb-3">
           Issue status · {ownerStage(ticket.status)}
         </h3>
         <Steps steps={issueSteps(ticket)} />
       </section>
 
       <section>
-        <h3 className="mb-3 text-base font-bold">Responses</h3>
+        <h3 className="mb-3">Responses</h3>
         {messages.length === 0 ? (
-          <div className="rounded-xl bg-[#efece4] px-4 py-3 text-sm">
+          <div className="rounded-2xl bg-ds-n75 px-4 py-3 text-sm">
             <p className="font-medium">No support response yet</p>
             <p className="text-muted-foreground">
               Updates and requests for more information will appear here when
@@ -619,15 +619,15 @@ export function TicketPanel({ ticket }) {
               <li
                 key={m._id}
                 className={cn(
-                  "rounded-xl px-4 py-3 text-sm",
+                  "rounded-2xl px-4 py-3 text-sm",
                   m.from === "support"
                     ? m.requestsInformation
-                      ? "border border-[#FCD9B8] bg-[#FFF7ED]"
-                      : "bg-[#e0efea]"
-                    : "bg-[#efece4]",
+                      ? "bg-ds-w100"
+                      : "bg-ds-p50"
+                    : "bg-ds-n75",
                 )}
               >
-                <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
+                <p className="mb-1 text-xs font-semibold text-ds-text3">
                   {m.from === "support"
                     ? m.requestsInformation
                       ? "Yulo support · asked for information"
@@ -682,7 +682,7 @@ export function TicketPanel({ ticket }) {
           {reply.isPending ? <Loader2 className="animate-spin" /> : null}
           Add update
         </Button>
-        <p className="text-[11px] text-muted-foreground">{PRIVACY_NOTE}</p>
+        <p className="text-xs text-ds-text3">{PRIVACY_NOTE}</p>
       </form>
     </div>
   );
@@ -707,7 +707,7 @@ export function ReportIssueDrawer({ link, context, defaultType, onClose }) {
       labelledBy="issue-drawer-title"
       onClose={onClose}
     >
-      <div className="mb-5 rounded-xl bg-[#e0efea] px-4 py-3 text-sm text-[#14594a]">
+      <div className="mb-5 rounded-2xl bg-ds-s100 px-4 py-3 text-sm text-ds-s700">
         <p className="font-semibold">We&apos;ve received your payment issue</p>
         <p>
           Your ticket is {ticket.ticketNumber}. Follow the review and any
@@ -745,13 +745,13 @@ export function ReportIssueDrawer({ link, context, defaultType, onClose }) {
 // the restaurant's issue list beside it.
 export function ReportIssueCard({ onReport, className }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-3", className)}>
-      <Button variant="outline" onClick={onReport}>
+    <div className={cn("flex flex-col items-stretch gap-3", className)}>
+      <Button variant="secondary" className="w-full owner:h-11" onClick={onReport}>
         Report payment issue
       </Button>
       <Link
         to="/payments/issues"
-        className="text-[14px] font-medium text-[#14594a] hover:underline"
+        className="self-center text-[13px] text-ds-text2 underline underline-offset-[3px] hover:text-ds-text"
       >
         Your payment issues
       </Link>

@@ -2,26 +2,28 @@
 // both run on the owner's login. The live customer dashboard, plus the restaurant figures the
 // old page had that still carry data: open tables, pending orders, today's GMV, and repeat
 // customers (first name and order count only — never email or phone).
+// Styled to the owner redesign's Visitors Analysis screen; the top bar carries the page title.
 
 import { useState } from "react";
+import { Repeat } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import LiveDashboard from "@/components/live/LiveDashboard";
 import OffersTab from "@/components/live/OffersTab";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useLiveRepeat, useLiveStats } from "@/hooks/owner/useLiveMonitor";
 import { formatMoney } from "@/lib/bill";
+import { cn } from "@/lib/utils";
+
+const SUBTITLE = "Customers browsing your menu right now — first names only.";
 
 function StatCard({ title, value, caption }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="text-xs font-medium text-muted-foreground">{title}</p>
-        <p className="mt-1 text-xl font-bold">{value}</p>
-        <p className="text-xs text-muted-foreground">{caption}</p>
-      </CardContent>
+    <Card className="flex flex-col gap-1 p-6">
+      <p className="text-base leading-normal text-ds-text2">{title}</p>
+      <p className="text-[32px] font-bold leading-[1.25] tracking-[-0.64px] text-ds-text tabular-nums">{value}</p>
+      <p className="text-sm leading-snug text-ds-text3">{caption}</p>
     </Card>
   );
 }
@@ -35,60 +37,71 @@ export default function LiveMonitorPage({ title }) {
   if (!restaurantId) {
     return (
       <DashboardLayout>
-        <p className="text-muted-foreground">No restaurant is linked to this account yet.</p>
+        <p className="text-sm text-ds-text3">No restaurant is linked to this account yet.</p>
       </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="text-sm text-muted-foreground">
-          Customers browsing your menu right now — first names only.
-        </p>
-      </div>
-
-      <div role="tablist" aria-label="Live Monitor" className="flex gap-2">
+    <DashboardLayout subtitle={SUBTITLE}>
+      <div role="tablist" aria-label={title} className="inline-flex self-start rounded-full bg-ds-n75 p-1">
         {[
           ["customers", "Customers"],
           ["offers", "Offers"],
         ].map(([key, label]) => (
-          <Button key={key} role="tab" aria-selected={tab === key} variant={tab === key ? "default" : "outline"} size="sm" onClick={() => setTab(key)}>
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "h-10 rounded-full px-5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-p500",
+              tab === key ? "bg-ds-p500 text-white" : "text-ds-text2 hover:text-ds-text",
+            )}
+          >
             {label}
-          </Button>
+          </button>
         ))}
       </div>
 
       {tab === "customers" ? <LiveDashboard restaurantId={restaurantId} /> : <OffersTab restaurantId={restaurantId} />}
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Restaurant today">
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-3" aria-label="Restaurant today">
         <StatCard title="Open tables" value={statsLoading ? "…" : stats?.openSessions ?? 0} caption="Tables currently seated" />
         <StatCard title="Pending orders" value={statsLoading ? "…" : stats?.pendingOrders ?? 0} caption="Awaiting the kitchen" />
         <StatCard title="Today's GMV" value={statsLoading ? "…" : formatMoney(stats?.gmv)} caption="Gross merchandise value" />
       </section>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <h2 className="text-base font-bold">Repeat customers</h2>
-          <p className="text-xs text-muted-foreground">Customers who have ordered here more than once.</p>
-        </CardHeader>
-        <CardContent>
-          {repeatLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : repeat.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No repeat customers yet.</p>
-          ) : (
-            <ul className="divide-y divide-brand-cream/40">
-              {repeat.map((v) => (
-                <li key={v._id} className="flex items-center justify-between py-2.5">
-                  <span className="truncate text-sm font-semibold">{v.name}</span>
-                  <span className="shrink-0 text-sm font-bold text-brand-orange">{v.orderCount} orders</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
+      <Card className="flex flex-col gap-4 p-6">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
+            <Repeat className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">Repeat customers</h2>
+            <p className="text-sm text-ds-text3">Customers who have ordered here more than once.</p>
+          </div>
+        </div>
+        {repeatLoading ? (
+          <p className="text-sm text-ds-text3">Loading…</p>
+        ) : repeat.length === 0 ? (
+          <p className="text-sm text-ds-text3">No repeat customers yet.</p>
+        ) : (
+          <ul className="divide-y divide-ds-border-card">
+            {repeat.map((v) => (
+              <li key={v._id} className="flex items-center justify-between gap-3 py-3">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ds-p700 text-sm font-semibold text-white">
+                    {(v.name ?? "?").trim().charAt(0).toUpperCase() || "?"}
+                  </span>
+                  <span className="truncate text-base font-medium text-ds-text">{v.name}</span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-ds-p700 tabular-nums">{v.orderCount} orders</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
     </DashboardLayout>
   );

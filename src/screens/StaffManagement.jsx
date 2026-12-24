@@ -1,18 +1,17 @@
 import { useState } from "react";
 import {
+  AlertCircle,
   AlertTriangle,
   Check,
-  ChefHat,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
   KeyRound,
   Pencil,
-  Phone,
+  Plus,
   Smartphone,
   Trash2,
-  UtensilsCrossed,
-  UserPlus,
   X,
 } from "lucide-react";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
@@ -21,7 +20,9 @@ import { errorMessage, isNotApprovedError } from "@/lib/errors";
 import { formatPhone, isValidPhone, sanitizePhoneInput, toPhoneDigits } from "@/lib/phone";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -183,91 +184,93 @@ export default function StaffManagement() {
     ? (STATUS_NOTICE[approvalStatus] ?? STATUS_NOTICE.pending)
     : "";
 
+  // The design's groups: active chefs, active waiters, then everyone switched off.
+  const activeChefs   = chefs.filter((s) => s.isActive);
+  const activeWaiters = waiters.filter((s) => s.isActive);
+  const inactive      = staff.filter((s) => !s.isActive);
+
+  const sectionProps = {
+    onToggle: handleToggleActive,
+    onRemove: setRemoving,
+    onSavePhone: handleSavePhone,
+    onSavePin: handleSavePin,
+    updatePending: updateMutation.isPending,
+    removePending: removeMutation.isPending,
+  };
+
   return (
-    <DashboardLayout>
-      <div>
-        <h1 className="max-w-none text-2xl font-bold">Staff Management</h1>
-        <p className="text-sm text-muted-foreground">
-          Add chefs and waiters with their mobile number. They sign in at{" "}
-          <a href="/staff/login" className="font-semibold text-primary hover:underline">
-            /staff/login
-          </a>{" "}
-          with that number and the 4-digit PIN you set. You can see and change a PIN on the
-          member&apos;s card any time. Each sign-in lasts 24 hours.
-        </p>
-      </div>
-
+    <DashboardLayout subtitle="Staff sign in at /staff/login with their mobile number and PIN · each sign-in lasts 24 hours">
       {!restaurantId ? (
-        <div className="rounded-2xl border border-brand-cream bg-[#FFF3E0] px-4 py-3 text-sm text-[#8a4b16]">
-          Set up your restaurant in Store Settings first — staff are added per restaurant.
-        </div>
+        <Notice>Set up your restaurant in Store Settings first — staff are added per restaurant.</Notice>
       ) : statusNotice ? (
-        <div className="rounded-2xl border border-brand-cream bg-[#FFF3E0] px-4 py-3 text-sm text-[#8a4b16]">
-          {statusNotice}
-        </div>
+        <Notice>{statusNotice}</Notice>
       ) : null}
 
-      {listError ? (
-        <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">{listError}</p>
-      ) : null}
+      {listError ? <ErrorNote>{listError}</ErrorNote> : null}
 
       {/* Add Staff Form */}
-      <Card>
-        <CardHeader className="pb-3">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <UserPlus className="h-4 w-4" /> New Staff Member
+      <Card className="flex flex-col gap-4 p-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">
+            New staff member
           </h2>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={handleAdd}
-            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 ${canManage ? "" : "opacity-60"}`}
-          >
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="staff-new-name" className="text-sm font-medium">Name *</label>
-              <input id="staff-new-name"
+          <p className="mt-1 text-sm text-ds-text3">
+            Add chefs and waiters with their mobile number. They sign in at{" "}
+            <a href="/staff/login" className="font-semibold text-ds-p700 hover:underline">
+              /staff/login
+            </a>{" "}
+            with that number and the 4-digit PIN you set. You can see and change a PIN on the
+            member&apos;s card any time. Each sign-in lasts 24 hours.
+          </p>
+        </div>
+        <form
+          onSubmit={handleAdd}
+          className={`flex flex-col gap-4 ${canManage ? "" : "opacity-60"}`}
+        >
+          <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+            <Field id="staff-new-name" label="Name">
+              <Input id="staff-new-name"
                 name="name"
                 value={form.name}
                 onChange={handleChange}
                 placeholder="Full name"
                 required
                 disabled={!canManage}
-                className="rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary disabled:cursor-not-allowed"
+                className={PILL}
               />
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="staff-new-role" className="text-sm font-medium">Role *</label>
-              <select id="staff-new-role"
-                name="role"
-                value={form.role}
-                onChange={handleChange}
-                disabled={!canManage}
-                className="rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary disabled:cursor-not-allowed"
-              >
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label} — {r.hint}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Field id="staff-new-role" label="Role">
+              <div className="relative">
+                <select id="staff-new-role"
+                  name="role"
+                  value={form.role}
+                  onChange={handleChange}
+                  disabled={!canManage}
+                  className={`w-full appearance-none rounded-full border border-ds-border bg-ds-n25 pl-5 pr-12 text-ds-text outline-none transition-colors hover:border-ds-p200 focus:border-2 focus:border-ds-p500 focus:bg-ds-n0 focus:pl-[19px] disabled:cursor-not-allowed h-12 text-base`}
+                >
+                  {ROLES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label} — {r.hint}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-ds-text2" />
+              </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="staff-new-phone" className="text-sm font-medium">Mobile number *</label>
+            <Field id="staff-new-phone" label="Mobile number" help={PHONE_HINT}>
               <PhoneInput
                 id="staff-new-phone"
                 value={form.phone}
                 onChange={(phone) => setForm((prev) => ({ ...prev, phone }))}
                 disabled={!canManage}
               />
-              <p className="text-[11px] text-muted-foreground">{PHONE_HINT}</p>
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="staff-new-pin" className="text-sm font-medium">4-digit PIN *</label>
+            <Field id="staff-new-pin" label="4-digit PIN" help="Share it with them — you can view or change it later.">
               <div className="flex gap-2">
-                <input id="staff-new-pin"
+                <Input id="staff-new-pin"
                   name="pin"
                   inputMode="numeric"
                   maxLength={4}
@@ -276,39 +279,36 @@ export default function StaffManagement() {
                   placeholder="e.g. 4821"
                   required
                   disabled={!canManage}
-                  className="w-24 rounded-xl border border-border px-3 py-2 text-center font-mono text-sm tracking-[0.3em] outline-none focus:border-primary disabled:cursor-not-allowed"
+                  className={`${PILL} min-w-0 flex-1 font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal`}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   disabled={!canManage}
                   onClick={() => setForm((prev) => ({ ...prev, pin: randomPin() }))}
-                  className="rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted disabled:opacity-50"
+                  className="h-12 shrink-0"
                 >
                   Generate
-                </button>
+                </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">Share it with them — you can view or change it later.</p>
-            </div>
+            </Field>
+          </div>
 
-            {formError && (
-              <p className="col-span-full rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">
-                {formError}
-              </p>
-            )}
+          {formError && <ErrorNote>{formError}</ErrorNote>}
 
-            <div className="col-span-full">
-              <Button type="submit" disabled={!canManage || createMutation.isPending}>
-                {createMutation.isPending ? "Adding…" : "Add staff member"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
+          <div className="flex justify-end">
+            <Button type="submit" size="lg" disabled={!canManage || createMutation.isPending}>
+              <Plus aria-hidden="true" />
+              {createMutation.isPending ? "Adding…" : "Add staff member"}
+            </Button>
+          </div>
+        </form>
       </Card>
 
       {issued && <SignInHandover issued={issued} onDismiss={() => setIssued(null)} />}
 
       {staff.some((m) => m.isActive && !m.phone) && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="flex items-start gap-2.5 rounded-2xl bg-ds-w100 px-4 py-3 text-sm text-ds-w700">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             Staff sign in with their phone number and a PIN. Members marked{" "}
@@ -317,44 +317,42 @@ export default function StaffManagement() {
         </div>
       )}
 
-      {actionError ? (
-        <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">{actionError}</p>
-      ) : null}
+      {actionError ? <ErrorNote>{actionError}</ErrorNote> : null}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-[20px] bg-ds-n75" />
           ))}
         </div>
       ) : (
-        <>
+        <div className="flex flex-col gap-6">
           <StaffSection
-            icon={<ChefHat className="h-4 w-4" />}
             title="Chefs"
-            members={chefs}
-            emptyText={canManage ? "No chefs added yet." : "Chefs you add will appear here."}
-            onToggle={handleToggleActive}
-            onRemove={setRemoving}
-            onSavePhone={handleSavePhone}
-            onSavePin={handleSavePin}
-            updatePending={updateMutation.isPending}
-            removePending={removeMutation.isPending}
+            members={activeChefs}
+            emptyText={
+              chefs.length
+                ? "No active chefs."
+                : canManage ? "No chefs added yet." : "Chefs you add will appear here."
+            }
+            {...sectionProps}
           />
 
           <StaffSection
-            icon={<UtensilsCrossed className="h-4 w-4" />}
             title="Waiters"
-            members={waiters}
-            emptyText={canManage ? "No waiters added yet." : "Waiters you add will appear here."}
-            onToggle={handleToggleActive}
-            onRemove={setRemoving}
-            onSavePhone={handleSavePhone}
-            onSavePin={handleSavePin}
-            updatePending={updateMutation.isPending}
-            removePending={removeMutation.isPending}
+            members={activeWaiters}
+            emptyText={
+              waiters.length
+                ? "No active waiters."
+                : canManage ? "No waiters added yet." : "Waiters you add will appear here."
+            }
+            {...sectionProps}
           />
-        </>
+
+          {inactive.length > 0 && (
+            <StaffSection title="Inactive" members={inactive} showRole {...sectionProps} />
+          )}
+        </div>
       )}
 
       <ConfirmDialog
@@ -383,20 +381,49 @@ export default function StaffManagement() {
   );
 }
 
-function StaffSection({ icon, title, members, emptyText, onToggle, onRemove, onSavePhone, onSavePin, updatePending, removePending }) {
+// Design `.m-input`: a 48 px pill with 16 px text.
+const PILL = "owner:h-12 owner:px-5 owner:text-base h-12 text-base";
+
+function Notice({ children }) {
   return (
-    <section>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-        {icon} {title} ({members.length})
+    <div className="rounded-2xl bg-ds-w100 px-4 py-3 text-sm text-ds-w700">{children}</div>
+  );
+}
+
+function ErrorNote({ children }) {
+  return (
+    <p role="alert" className="rounded-2xl bg-ds-e100 px-4 py-3 text-sm text-ds-e700">{children}</p>
+  );
+}
+
+// Design `.m-field`: label (with a red required star), control, help line.
+function Field({ id, label, help, children }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={id} className="text-sm font-semibold leading-[1.3] text-ds-text">
+        {label} <span className="text-ds-e500">*</span>
+      </label>
+      {children}
+      {help ? <p className="-mt-1 text-sm leading-[1.4] text-ds-text3">{help}</p> : null}
+    </div>
+  );
+}
+
+function StaffSection({ title, members, emptyText, showRole, onToggle, onRemove, onSavePhone, onSavePin, updatePending, removePending }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold text-ds-text2">
+        {title} · {members.length}
       </h2>
       {members.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyText}</p>
+        <p className="text-sm text-ds-text3">{emptyText}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
           {members.map((s) => (
             <StaffCard
               key={s._id}
               member={s}
+              showRole={showRole}
               onToggle={onToggle}
               onRemove={onRemove}
               onSavePhone={onSavePhone}
@@ -416,9 +443,14 @@ function StaffSection({ icon, title, members, emptyText, onToggle, onRemove, onS
 // toPhoneDigits when it's saved.
 function PhoneInput({ id, value, onChange, disabled, autoFocus }) {
   return (
-    <div className="flex items-stretch overflow-hidden rounded-xl border border-border focus-within:border-primary">
-      <span className="flex items-center border-r border-border bg-muted px-2.5 text-sm text-muted-foreground">+91</span>
-      <input
+    <div className="relative">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-base font-medium text-ds-text"
+      >
+        +91
+      </span>
+      <Input
         id={id}
         type="tel"
         inputMode="numeric"
@@ -429,11 +461,21 @@ function PhoneInput({ id, value, onChange, disabled, autoFocus }) {
         placeholder="9876543210"
         required
         disabled={disabled}
-        className="min-w-0 flex-1 px-3 py-2 text-sm tracking-wider outline-none disabled:cursor-not-allowed"
+        className={`${PILL} owner:pl-14 pl-14 tabular-nums tracking-wider`}
       />
     </div>
   );
 }
+
+// Design `.st-line`: icon, value, trailing actions.
+const LINE = "flex min-h-8 items-center gap-3 text-sm text-ds-text2";
+const LINE_ICON = "h-4 w-4 shrink-0 text-ds-n500";
+// Small round icon button on a line (the design's `.st-pencil`).
+const ICON_BTN =
+  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-ds-text2 transition-colors hover:bg-ds-p50 hover:text-ds-p700 disabled:opacity-50";
+// Design `.st-text`: text button in the card footer.
+const TEXT_BTN =
+  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4";
 
 // The member's PIN: hidden until the owner reveals it; changed in place. A new PIN signs
 // them out everywhere (the server ends their sessions).
@@ -465,46 +507,50 @@ function PinRow({ member, onSavePin }) {
 
   if (editing) {
     return (
-      <form onSubmit={save} className="mt-1.5 flex flex-wrap items-center gap-2">
-        <input
-          aria-label={`New PIN for ${member.name}`}
-          inputMode="numeric"
-          maxLength={4}
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(digitsOnly4(e.target.value))}
-          className="w-20 rounded-lg border border-border px-2 py-1 text-center font-mono text-sm tracking-[0.3em] outline-none focus:border-primary"
-        />
-        <button type="button" onClick={() => setDraft(randomPin())} className="text-xs font-semibold text-primary hover:underline">
-          Generate
-        </button>
-        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Save PIN"}</Button>
-        <button type="button" onClick={() => setEditing(false)} className="text-xs text-muted-foreground hover:underline">
-          Cancel
-        </button>
-        <span className="w-full text-[11px] text-muted-foreground">They&apos;ll be signed out and use the new PIN next time.</span>
-        {error ? <span className="w-full text-[11px] text-red-600">{error}</span> : null}
+      <form onSubmit={save} className="flex flex-col gap-2 rounded-2xl bg-ds-n25 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            aria-label={`New PIN for ${member.name}`}
+            inputMode="numeric"
+            maxLength={4}
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(digitsOnly4(e.target.value))}
+            className="w-24 owner:h-10 h-10 text-center font-mono tracking-[0.3em] owner:bg-ds-n0"
+          />
+          <button type="button" onClick={() => setDraft(randomPin())} className="h-10 rounded-full px-3 text-sm font-semibold text-ds-p700 hover:bg-ds-p50">
+            Generate
+          </button>
+        </div>
+        <span className="text-xs text-ds-text3">They&apos;ll be signed out and use the new PIN next time.</span>
+        {error ? <span className="text-xs text-ds-e700">{error}</span> : null}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Save PIN"}</Button>
+        </div>
       </form>
     );
   }
 
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-sm">
-      <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+    <div className={LINE}>
+      <KeyRound className={LINE_ICON} />
       {member.pin ? (
         <>
-          <span className="font-mono tracking-[0.3em]">{shown ? member.pin : "••••"}</span>
+          <span className="font-mono tracking-[0.3em] text-ds-text">{shown ? member.pin : "••••"}</span>
           <button
             type="button"
             onClick={() => setShown((v) => !v)}
             aria-label={shown ? `Hide ${member.name}'s PIN` : `Show ${member.name}'s PIN`}
-            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={ICON_BTN}
           >
-            {shown ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+            {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </>
       ) : (
-        <span className="rounded bg-amber-50 px-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+        <span className="rounded-full bg-ds-w100 px-3 py-1 text-xs font-semibold text-ds-w700">
           No PIN — set one so they can sign in
         </span>
       )}
@@ -517,15 +563,15 @@ function PinRow({ member, onSavePin }) {
         }}
         title="Change PIN"
         aria-label={`Change ${member.name}'s PIN`}
-        className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className={`${ICON_BTN} ml-auto`}
       >
-        <Pencil className="h-3 w-3" />
+        <Pencil className="h-4 w-4" />
       </button>
-    </p>
+    </div>
   );
 }
 
-function StaffCard({ member, onToggle, onRemove, onSavePhone, onSavePin, updatePending, removePending }) {
+function StaffCard({ member, showRole, onToggle, onRemove, onSavePhone, onSavePin, updatePending, removePending }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -573,68 +619,46 @@ function StaffCard({ member, onToggle, onRemove, onSavePhone, onSavePin, updateP
     }
   }
 
+  const off = !member.isActive;
+  const isChef = member.role === "chef";
+
   return (
-    <div className="rounded-2xl border border-border bg-card px-4 py-3">
-      <div className="flex items-start justify-between">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{member.name}</p>
-          {!editing &&
-            (member.phone ? (
-              <p className="mt-1 flex items-center gap-1.5 text-sm">
-                <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="tracking-wide">+91 {formatPhone(member.phone)}</span>
-                <button
-                  type="button"
-                  onClick={startEdit}
-                  title="Change phone number"
-                  aria-label={`Change ${member.name}'s phone number`}
-                  className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={startEdit}
-                className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
-              >
-                <AlertTriangle className="h-3 w-3" /> No phone — add one so they can sign in
-              </button>
-            ))}
-          {!editing && <PinRow member={member} onSavePin={onSavePin} />}
-          {/* Short display id (W01, C02) — handy for rosters; not a login credential any more. */}
-          {member.staffCode && <CopyableCode value={member.staffCode} />}
-          <div className="mt-2 flex items-center gap-2">
-            <RoleBadge role={member.role} />
+    <article
+      className={cn(
+        "group flex flex-col gap-4 rounded-[20px] border border-ds-border-card px-6 pb-4 pt-5 transition-[border-color,box-shadow]",
+        off ? "bg-ds-n25" : "bg-ds-card shadow-e1",
+        editing && "border-ds-p500 ring-1 ring-ds-p500",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          aria-hidden="true"
+          className={cn(
+            "grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
+            isChef ? "bg-ds-p100 text-ds-p700" : "bg-ds-i100 text-ds-i700",
+            off && "opacity-60",
+          )}
+        >
+          {(member.name?.trim()[0] || "?").toUpperCase()}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className={cn("truncate text-lg font-semibold leading-[1.4] text-ds-text", off && "opacity-60")}>
+            {member.name}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Short display id (W01, C02) — handy for rosters; not a login credential any more. */}
+            {member.staffCode && <CopyableCode value={member.staffCode} />}
+            {showRole && <RoleBadge role={member.role} />}
             <Badge variant={member.isActive ? "ok" : "muted"}>
               {member.isActive ? "Active" : "Inactive"}
             </Badge>
           </div>
         </div>
-        <div className="ml-3 flex shrink-0 flex-col gap-2">
-          <button
-            onClick={() => onToggle(member)}
-            disabled={updatePending}
-            className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50"
-          >
-            {member.isActive ? "Deactivate" : "Activate"}
-          </button>
-          <button
-            onClick={() => onRemove(member)}
-            disabled={removePending}
-            title="Remove staff member"
-            aria-label={`Remove ${member.name}`}
-            className="flex items-center justify-center rounded-lg border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
-        </div>
       </div>
 
-      {editing && (
-        <form onSubmit={save} className="mt-3 space-y-2 border-t border-border pt-3">
-          <label htmlFor={`staff-phone-${member._id}`} className="text-xs font-medium">
+      {editing ? (
+        <form onSubmit={save} className="flex flex-col gap-2">
+          <label htmlFor={`staff-phone-${member._id}`} className="text-sm font-semibold text-ds-text">
             Mobile number
           </label>
           <PhoneInput
@@ -645,26 +669,90 @@ function StaffCard({ member, onToggle, onRemove, onSavePhone, onSavePin, updateP
             autoFocus
           />
           {member.phone && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-ds-text3">
               Saving a new number signs {member.name} out on every device straight away.
             </p>
           )}
-          {editError && <p className="text-xs text-red-600">{editError}</p>}
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={saving}>
+          {editError && <p className="text-xs text-ds-e700">{editError}</p>}
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" onClick={() => setEditing(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              disabled={saving}
-              className="rounded-lg border border-border px-3 py-1 text-xs hover:bg-muted"
-            >
-              Cancel
-            </button>
           </div>
         </form>
+      ) : (
+        <div className={cn("flex flex-col gap-2", off && "[&>*]:opacity-60 [&>*:focus-within]:opacity-100")}>
+          {member.phone ? (
+            <div className={LINE}>
+              <Smartphone className={LINE_ICON} />
+              <span className="truncate tabular-nums text-ds-text">+91 {formatPhone(member.phone)}</span>
+              <button
+                type="button"
+                onClick={startEdit}
+                title="Change phone number"
+                aria-label={`Change ${member.name}'s phone number`}
+                className={`${ICON_BTN} ml-auto`}
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded-xl bg-ds-w100 py-1 pl-3 pr-1 text-sm leading-[1.4] text-ds-w700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span className="flex-1">No phone — add one so they can sign in</span>
+              <button
+                type="button"
+                onClick={startEdit}
+                aria-label={`Add ${member.name}'s phone number`}
+                className="h-10 shrink-0 rounded-full px-4 text-sm font-semibold text-ds-p700 hover:bg-white/70"
+              >
+                Add
+              </button>
+            </div>
+          )}
+          <PinRow member={member} onSavePin={onSavePin} />
+        </div>
       )}
+
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ds-border pt-3">
+        <button
+          type="button"
+          onClick={() => onRemove(member)}
+          disabled={removePending}
+          title="Remove staff member"
+          aria-label={`Remove ${member.name}`}
+          className={`${TEXT_BTN} mr-auto px-3 text-ds-text3 hover:bg-ds-e100 hover:text-ds-e700`}
+        >
+          <Trash2 />
+        </button>
+        {!editing && (
+          <button
+            type="button"
+            onClick={startEdit}
+            aria-label={`Edit ${member.name}'s phone number`}
+            className={`${TEXT_BTN} text-ds-text2 hover:bg-ds-n75 hover:text-ds-text`}
+          >
+            <Pencil /> Edit
+          </button>
+        )}
+        {member.isActive ? (
+          <button
+            type="button"
+            onClick={() => onToggle(member)}
+            disabled={updatePending}
+            className={`${TEXT_BTN} text-ds-e700 hover:bg-ds-e100`}
+          >
+            Deactivate
+          </button>
+        ) : (
+          <Button type="button" variant="outline" onClick={() => onToggle(member)} disabled={updatePending}>
+            Activate
+          </Button>
+        )}
+      </div>
 
       <ConfirmDialog
         open={!!pendingPhone}
@@ -677,7 +765,7 @@ function StaffCard({ member, onToggle, onRemove, onSavePhone, onSavePin, updateP
         onConfirm={() => commitPhone(pendingPhone)}
         onCancel={() => setPendingPhone(null)}
       />
-    </div>
+    </article>
   );
 }
 
@@ -697,6 +785,7 @@ function useCopy() {
   return { copied, copy };
 }
 
+// Design: the code as a neutral badge; copying stays one tap.
 function CopyableCode({ value }) {
   const { copied, copy } = useCopy();
   return (
@@ -704,13 +793,13 @@ function CopyableCode({ value }) {
       type="button"
       onClick={() => copy(value)}
       title="Copy staff code"
-      className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-muted px-2 py-1 font-mono text-xs font-semibold tracking-widest transition hover:bg-brand-cream2"
+      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-ds-n75 px-3 text-[13px] font-semibold text-ds-n600 tabular-nums transition-colors hover:bg-ds-p50 hover:text-ds-p700"
     >
       {value}
       {copied ? (
-        <Check className="h-3 w-3 text-brand-green" />
+        <Check className="h-3.5 w-3.5 text-ds-s700" />
       ) : (
-        <Copy className="h-3 w-3 text-muted-foreground" />
+        <Copy className="h-3.5 w-3.5 opacity-60" />
       )}
     </button>
   );
@@ -726,19 +815,19 @@ function SignInHandover({ issued, onDismiss }) {
     `Sign in at ${loginUrl} with your number ${formatPhone(issued.phone)} and PIN ${issued.pin}.`;
 
   return (
-    <div className="rounded-2xl border border-brand-green/30 bg-[#F1F8F2] p-4">
+    <Card className="flex flex-col gap-4 p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-green/15">
-            <Smartphone className="h-4 w-4 text-brand-green" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-s100 text-ds-s700">
+            <Smartphone className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-[#1B5E20]">
+            <p className="text-base font-semibold text-ds-text">
               {issued.name} can now sign in
             </p>
-            <p className="mt-0.5 text-xs text-[#3f6b42]">
+            <p className="mt-0.5 text-sm text-ds-text2">
               At /staff/login with +91 {formatPhone(issued.phone)} and PIN{" "}
-              <span className="font-mono font-bold">{issued.pin}</span>.
+              <span className="font-mono font-bold text-ds-text">{issued.pin}</span>.
             </p>
           </div>
         </div>
@@ -746,22 +835,18 @@ function SignInHandover({ issued, onDismiss }) {
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss"
-          className="shrink-0 rounded-full p-1 text-[#3f6b42] transition hover:bg-brand-green/10"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="mt-3">
-        <button
-          type="button"
-          onClick={() => copy(message)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-brand-green/30 px-3 py-2 text-xs font-semibold text-[#1B5E20] transition hover:bg-brand-green/10"
-        >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      <div>
+        <Button type="button" variant="outline" onClick={() => copy(message)}>
+          {copied ? <Check /> : <Copy />}
           {copied ? "Copied" : "Copy sign-in instructions"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

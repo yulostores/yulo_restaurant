@@ -59,7 +59,7 @@ function CancelOrderDialog({ code, busy, onClose, onConfirm }) {
   const valid = reason.trim().length >= 3;
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 owner:bg-black/40"
       role="alertdialog"
       aria-modal="true"
       aria-label={`Cancel order ${code}`}
@@ -67,10 +67,10 @@ function CancelOrderDialog({ code, busy, onClose, onConfirm }) {
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl owner:rounded-[20px] owner:bg-ds-card owner:p-6 owner:shadow-e3">
         <div>
-          <h2 className="text-lg font-bold">Cancel {code}?</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h2 className="text-lg font-bold owner:text-xl owner:leading-[1.3] owner:tracking-[-0.2px] owner:text-ds-text">Cancel {code}?</h2>
+          <p className="mt-1 text-sm text-muted-foreground owner:text-ds-text3">
             The customer sees this reason. An online payment is refunded in full.
           </p>
         </div>
@@ -81,8 +81,10 @@ function CancelOrderDialog({ code, busy, onClose, onConfirm }) {
               type="button"
               onClick={() => setReason(r)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold",
-                reason === r ? "border-brand-orange bg-[#FFF6EF] text-brand-orange" : "border-brand-cream text-[#5a403e]",
+                "rounded-full border px-3 py-1 text-xs font-semibold owner:h-10 owner:px-3 owner:py-0 owner:text-sm owner:font-medium owner:transition-colors",
+                reason === r
+                  ? "border-brand-orange bg-[#FFF6EF] text-brand-orange owner:border-ds-p500 owner:bg-ds-p500 owner:font-semibold owner:text-white"
+                  : "border-brand-cream text-[#5a403e] owner:border-ds-border owner:bg-ds-n0 owner:text-ds-text2 owner:hover:border-ds-p200 owner:hover:bg-ds-p50 owner:hover:text-ds-p700",
               )}
             >
               {r}
@@ -95,10 +97,10 @@ function CancelOrderDialog({ code, busy, onClose, onConfirm }) {
           rows={2}
           placeholder="Reason for the customer"
           aria-label="Reason for the customer"
-          className="w-full rounded-xl border border-brand-cream px-3 py-2 text-sm outline-none focus:border-brand-orange"
+          className="w-full rounded-xl border border-brand-cream px-3 py-2 text-sm outline-none focus:border-brand-orange owner:rounded-2xl owner:border-ds-border owner:bg-ds-n25 owner:px-4 owner:py-3 owner:text-ds-text owner:focus:border-ds-p500 owner:focus:bg-ds-n0"
         />
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             Keep order
           </Button>
           <Button variant="destructive" disabled={!valid || busy} onClick={() => onConfirm(reason.trim())}>
@@ -155,7 +157,7 @@ export default function OwnerOrderActions({ order, restaurantId, code, compact =
         );
       })}
       {canCancel ? (
-        <Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => setCancelling(true)} className="gap-1.5 text-brand-maroon">
+        <Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => setCancelling(true)} className="gap-1.5 text-brand-maroon owner:text-ds-e700 owner:hover:bg-ds-e100 owner:hover:text-ds-e700">
           <Ban className="h-3.5 w-3.5" /> Cancel order
         </Button>
       ) : null}

@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 
 function FieldError({ id, message }) {
   return message ? (
-    <p id={id} className="text-xs text-brand-maroon">
+    <p id={id} className="text-sm text-ds-e700">
       {message}
     </p>
   ) : null;
@@ -50,7 +50,7 @@ function PreviewLine({ valid, eligible, preview }) {
     text = `On their ${paiseText(cartTotalPaise)} cart: ${paiseText(wouldSavePaise)} off`;
   }
   return text ? (
-    <p aria-live="polite" data-testid="offer-preview" className="rounded-lg bg-[#FFF6EF] px-3 py-2 text-sm font-medium text-[#5a403e]">
+    <p aria-live="polite" data-testid="offer-preview" className="rounded-xl bg-ds-p50 px-4 py-3 text-sm font-medium text-ds-p900 owner-dark:text-ds-p300">
       {text}
     </p>
   ) : null;
@@ -139,34 +139,42 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !send.isPending && !confirming && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => !send.isPending && !confirming && onClose()}>
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         onSubmit={review}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-[20px] bg-ds-card p-6 text-ds-text shadow-e3"
         noValidate
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-bold">
-              <Gift className="h-5 w-5 text-brand-orange" /> Send an offer to {sessionName(session)}
+            <h2 id={`${id}-title`} className="flex items-center gap-3 text-xl font-bold leading-[1.3] tracking-[-0.2px]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ds-p50 text-ds-p700">
+                <Gift className="h-5 w-5" />
+              </span>
+              Send an offer to {sessionName(session)}
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-ds-text3">
               {isAtTable(session)
                 ? `Shows on their phone and comes off Table ${session.tableNumber}'s bill. Restaurant-funded, usable once.`
                 : "Only they see it. Restaurant-funded, usable once."}
             </p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-p500"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {!eligible ? (
-          <p role="alert" className="rounded-lg bg-[#FCE9E4] px-3 py-2 text-sm text-[#B11226]">
+          <p role="alert" className="rounded-xl bg-ds-e100 px-4 py-3 text-sm font-medium text-ds-e700">
             Can't send: {NOT_ELIGIBLE_TEXT[session.notEligibleReason] ?? "this customer can't receive offers right now"}
           </p>
         ) : null}
@@ -174,7 +182,7 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
         <div className="space-y-1.5">
           <div className="flex justify-between">
             <Label htmlFor={`${id}-name`}>Title</Label>
-            <span className={cn("text-xs", form.title.trim().length > OFFER_LIMITS.titleMax ? "text-brand-maroon" : "text-muted-foreground")}>
+            <span className={cn("text-xs tabular-nums", form.title.trim().length > OFFER_LIMITS.titleMax ? "text-ds-e700" : "text-ds-text3")}>
               {form.title.trim().length}/{OFFER_LIMITS.titleMax}
             </span>
           </div>
@@ -191,12 +199,12 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
 
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">Discount type</legend>
-          <div className="flex gap-4 text-sm">
+          <div className="flex gap-6 pt-1 text-sm text-ds-text2">
             {[
               ["percentage", "Percentage"],
               ["flat_amount", "Flat amount"],
             ].map(([value, label]) => (
-              <label key={value} className="flex items-center gap-1.5">
+              <label key={value} className="flex cursor-pointer items-center gap-2 accent-ds-p500">
                 <input type="radio" name={`${id}-type`} value={value} checked={form.type === value} onChange={() => set("type", value)} />
                 {label}
               </label>
@@ -252,7 +260,7 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
               id={`${id}-expiry`}
               value={form.expiresInMinutes}
               onChange={(e) => set("expiresInMinutes", Number(e.target.value))}
-              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+              className="h-11 w-full rounded-full border border-ds-border bg-ds-n25 px-4 text-sm text-ds-text outline-none transition-colors hover:border-ds-p200 focus:border-ds-p500 focus:ring-1 focus:ring-ds-p500"
             >
               {EXPIRY_CHOICES.map((choice) => (
                 <option key={choice.minutes} value={choice.minutes}>
@@ -266,22 +274,22 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-dishes`}>Dishes (optional — empty means the whole order)</Label>
           <Input id={`${id}-dishes`} value={dishQuery} onChange={(e) => setDishQuery(e.target.value)} placeholder="Search dishes" />
-          <ul className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-brand-cream/60 p-2 text-sm" aria-label="Dishes">
+          <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-2xl border border-ds-border p-2 text-sm text-ds-text2" aria-label="Dishes">
             {dishes.map((item) => {
               const checked = form.items.includes(item._id);
               const full = !checked && form.items.length >= OFFER_LIMITS.itemsMax;
               return (
                 <li key={item._id}>
-                  <label className={cn("flex items-center gap-2", full && "opacity-50")}>
+                  <label className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 accent-ds-p500 hover:bg-ds-n25", full && "cursor-not-allowed opacity-50")}>
                     <input type="checkbox" checked={checked} disabled={full} onChange={() => toggleDish(item._id)} />
                     {item.name}
                   </label>
                 </li>
               );
             })}
-            {dishes.length === 0 ? <li className="text-muted-foreground">No dishes match.</li> : null}
+            {dishes.length === 0 ? <li className="px-2 py-1.5 text-ds-text3">No dishes match.</li> : null}
           </ul>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-ds-text3">
             {form.items.length}/{OFFER_LIMITS.itemsMax} chosen
           </p>
           <FieldError message={show("items")} />
@@ -289,16 +297,16 @@ export default function SendOfferDialog({ restaurantId, session, onClose }) {
 
         <PreviewLine valid={valid} eligible={eligible} preview={preview} />
         {sendError ? (
-          <p role="alert" className="text-sm text-brand-maroon">
+          <p role="alert" className="text-sm text-ds-e700">
             {sendError}
           </p>
         ) : null}
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!eligible || send.isPending} className="bg-brand-gradient text-white hover:brightness-105">
+          <Button type="submit" disabled={!eligible || send.isPending}>
             Review & send
           </Button>
         </div>

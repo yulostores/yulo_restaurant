@@ -86,17 +86,17 @@ function serverFieldErrors(err) {
 function Field({ label, htmlFor, error, required, help, children }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-xs font-semibold">
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-ds-text">
         {label}
-        {required ? <span className="text-[#b3421e]"> *</span> : null}
+        {required ? <span className="text-ds-e700"> *</span> : null}
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-[11px] text-[#b3421e]">
+        <p role="alert" className="text-xs text-ds-e700">
           {error}
         </p>
       ) : help ? (
-        <p className="text-[11px] text-muted-foreground">{help}</p>
+        <p className="text-xs text-ds-text3">{help}</p>
       ) : null}
     </div>
   );
@@ -283,7 +283,7 @@ export default function BankAccountForm({
 
   return (
     <div
-      className="pay-scope fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 sm:p-6"
+      className="pay-scope fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="bank-account-form-title"
@@ -291,18 +291,18 @@ export default function BankAccountForm({
       <form
         onSubmit={submit}
         noValidate
-        className="my-auto w-full max-w-xl rounded-2xl bg-white shadow-xl"
+        className="my-auto w-full max-w-xl rounded-[20px] bg-ds-card text-ds-text shadow-e3"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#e3dfd4] px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-ds-border px-6 py-5">
           <div>
-            <h2 id="bank-account-form-title" className="text-lg font-bold">
+            <h2 id="bank-account-form-title">
               {isChange
                 ? "Request a bank account change"
                 : account?.status === "not_added"
                   ? "Add bank account"
                   : "Update bank account"}
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-sm text-ds-text3">
               {isChange
                 ? "Your verified account keeps receiving payouts until Yulo verifies the new one."
                 : "Yulo verifies the account against the proof you upload before the first payout."}
@@ -312,13 +312,13 @@ export default function BankAccountForm({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ds-text2 transition-colors hover:bg-ds-n75 hover:text-ds-text"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 px-6 py-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field
               label="Account holder name"
@@ -403,7 +403,7 @@ export default function BankAccountForm({
             required
             error={errorFor("accountType")}
           >
-            <div id="bank-type" role="radiogroup" className="flex gap-2">
+            <div id="bank-type" role="radiogroup" className="flex gap-1 rounded-xl bg-ds-n75 p-1">
               {ACCOUNT_TYPES.map((t) => (
                 <button
                   key={t.value}
@@ -412,10 +412,10 @@ export default function BankAccountForm({
                   aria-checked={values.accountType === t.value}
                   onClick={() => set("accountType", t.value)}
                   className={cn(
-                    "h-9 flex-1 rounded-md border text-sm font-medium transition-colors",
+                    "h-10 flex-1 rounded-lg text-sm font-medium transition-colors",
                     values.accountType === t.value
-                      ? "border-[#14594a] bg-[#e0efea] text-[#14594a]"
-                      : "border-input bg-background hover:bg-muted",
+                      ? "bg-ds-p500 font-semibold text-white"
+                      : "text-ds-text2 hover:text-ds-text",
                   )}
                 >
                   {t.label}
@@ -450,15 +450,15 @@ export default function BankAccountForm({
 
           {/* Proof — the document Yulo checks the account against. */}
           <div className="sm:col-span-2">
-            <p className="text-xs font-semibold">
-              Proof of account <span className="text-[#b3421e]">*</span>
+            <p className="text-sm font-medium">
+              Proof of account <span className="text-ds-e700">*</span>
             </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-ds-text3">
               A cancelled cheque or a recent statement showing the account
               number and holder name. JPG, PNG, WebP or PDF, up to 5 MB.
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-[#e3dfd4] bg-[#efece4] px-3 py-2.5">
-              <FileText className="h-4 w-4 text-[#14594a]" />
+            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-2xl border border-ds-border-card bg-ds-n25 px-3 py-2.5">
+              <FileText className="h-4 w-4 text-ds-p700" />
               <span className="flex-1 truncate text-sm">
                 {proofFile
                   ? proofFile.name
@@ -490,17 +490,17 @@ export default function BankAccountForm({
               <button
                 type="button"
                 onClick={() => setProofFile(null)}
-                className="mt-1 text-[11px] font-semibold text-[#b3421e] hover:underline"
+                className="mt-1 text-xs font-semibold text-ds-e700 hover:underline"
               >
                 Remove this file
               </button>
             ) : null}
             {proofError ? (
-              <p role="alert" className="mt-1 text-[11px] text-[#b3421e]">
+              <p role="alert" className="mt-1 text-xs text-ds-e700">
                 {proofError}
               </p>
             ) : isChange ? (
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-ds-text3">
                 Upload a cheque or statement of the <strong>new</strong>{" "}
                 account. Your verified account&apos;s proof stays on file until
                 Yulo verifies the change.
@@ -509,16 +509,16 @@ export default function BankAccountForm({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[#e3dfd4] px-6 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-ds-border px-6 py-4">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={onClose}
             disabled={busy}
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={busy} className="h-10 px-6">
+          <Button type="submit" disabled={busy} size="sm" className="owner:h-10 owner:px-5 owner:text-sm">
             {busy ? <Loader2 className="animate-spin" /> : null}
             {isChange ? "Request change" : "Save bank account"}
           </Button>
@@ -535,7 +535,7 @@ export default function BankAccountForm({
         onCancel={() => setConfirming(false)}
       >
         <p>
-          <span className="font-bold text-foreground">
+          <span className="font-bold text-ds-text">
             {values.accountHolderName.trim()} · A/c ending {values.accountNumber.slice(-4)} ·{" "}
             {values.ifsc}
           </span>

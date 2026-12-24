@@ -14,7 +14,7 @@ export default function RestaurantLogo({ name, src, className }) {
   return (
     <Avatar className={cn("h-9 w-9", className)}>
       {src ? <AvatarImage src={src} alt={name ? `${name} logo` : "Store logo"} className="object-contain" /> : null}
-      <AvatarFallback className="bg-brand-dark2 text-sm font-semibold text-brand-cream2">
+      <AvatarFallback className="bg-brand-dark2 text-sm font-semibold text-brand-cream2 owner:bg-ds-p700 owner:text-white">
         {letter}
       </AvatarFallback>
     </Avatar>

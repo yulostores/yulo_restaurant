@@ -246,7 +246,7 @@ export default function ManagerDashboard() {
             {[...KITCHEN_BUCKETS, SERVED_BUCKET].map((bucket) => (
               <div
                 key={bucket.key}
-                className="rounded-xl border border-brand-cream/60 bg-[#fffaf7] p-3.5"
+                className="rounded-2xl border border-ds-border-card bg-ds-n25 p-3.5"
               >
                 <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                   <span>{bucket.label}</span>

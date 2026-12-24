@@ -14,7 +14,7 @@ const Table = React.forwardRef(({ className, ...props }, ref) => (
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
+  <thead ref={ref} className={cn("[&_tr]:border-b owner:[&_tr]:border-0 owner:[&_tr]:hover:bg-transparent", className)} {...props} />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -40,7 +40,7 @@ const TableRow = React.forwardRef(({ className, ...props }, ref) => (
   <tr
     ref={ref}
     className={cn(
-      "border-b border-[#F6EFE9] transition-colors hover:bg-muted/40 data-[state=selected]:bg-muted",
+      "border-b border-[#F6EFE9] transition-colors hover:bg-muted/40 data-[state=selected]:bg-muted owner:border-ds-border-card owner:hover:bg-ds-n25",
       className,
     )}
     {...props}
@@ -53,6 +53,8 @@ const TableHead = React.forwardRef(({ className, ...props }, ref) => (
     ref={ref}
     className={cn(
       "h-10 px-2.5 text-left align-middle text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
+      // Owner redesign `.thead`: a soft grey band with rounded ends, sentence-case labels.
+      "owner:h-11 owner:bg-ds-n75 owner:px-4 owner:text-sm owner:font-medium owner:normal-case owner:tracking-normal owner:text-ds-text3 owner:first:rounded-l-[10px] owner:last:rounded-r-[10px]",
       className,
     )}
     {...props}
@@ -63,7 +65,7 @@ TableHead.displayName = "TableHead";
 const TableCell = React.forwardRef(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("px-2.5 py-3.5 align-middle", className)}
+    className={cn("px-2.5 py-3.5 align-middle owner:px-4", className)}
     {...props}
   />
 ));

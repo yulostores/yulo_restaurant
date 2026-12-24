@@ -15,10 +15,10 @@ import { approvalCopy } from "@/lib/approval";
 import { cn } from "@/lib/utils";
 
 const TONE = {
-  warn:   { wrap: "border-[#F5C99B] bg-[#FFF7ED]", icon: "text-[#D9480F]" },
-  danger: { wrap: "border-red-200 bg-red-50",      icon: "text-brand-maroon" },
-  info:   { wrap: "border-blue-200 bg-blue-50",    icon: "text-blue-700" },
-  muted:  { wrap: "border-gray-200 bg-gray-50",    icon: "text-gray-500" },
+  warn:   { wrap: "border-[#F5C99B] bg-[#FFF7ED] owner:border-[#FBEFC9] owner:bg-ds-w100 owner-dark:border-ds-w100", icon: "text-[#D9480F] owner:text-ds-w700" },
+  danger: { wrap: "border-red-200 bg-red-50 owner:border-ds-e100 owner:bg-ds-e100", icon: "text-brand-maroon owner:text-ds-e700" },
+  info:   { wrap: "border-blue-200 bg-blue-50 owner:border-ds-i100 owner:bg-ds-i100", icon: "text-blue-700 owner:text-ds-i700" },
+  muted:  { wrap: "border-gray-200 bg-gray-50 owner:border-ds-border owner:bg-ds-n75", icon: "text-gray-500 owner:text-ds-text3" },
 };
 
 export default function ApprovalNotice({ className, quiet = false }) {
@@ -31,14 +31,14 @@ export default function ApprovalNotice({ className, quiet = false }) {
     return (
       <div
         className={cn(
-          "flex items-center gap-2.5 rounded-xl border border-[#BFE3CB] bg-[#F1F9F3] px-4 py-2.5",
+          "flex items-center gap-2.5 rounded-xl border border-[#BFE3CB] bg-[#F1F9F3] px-4 py-2.5 owner:rounded-2xl owner:border-ds-s100 owner:bg-ds-s100",
           className,
         )}
       >
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2E7D32]" />
-        <p className="text-sm font-semibold text-[#2E7D32]">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2E7D32] owner:text-ds-s700" />
+        <p className="text-sm font-semibold text-[#2E7D32] owner:text-ds-s700">
           {copy.title}
-          <span className="ml-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+          <span className="ml-2 rounded-full bg-white/80 owner:bg-ds-n0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
             {copy.badge}
           </span>
         </p>
@@ -50,17 +50,17 @@ export default function ApprovalNotice({ className, quiet = false }) {
   const Icon = approvalStatus === "pending" ? Clock : approvalStatus ? Lock : AlertTriangle;
 
   return (
-    <div className={cn("rounded-xl border px-4 py-3.5", tone.wrap, className)}>
+    <div className={cn("rounded-xl border px-4 py-3.5 owner:rounded-2xl", tone.wrap, className)}>
       <div className="flex items-start gap-3">
         <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone.icon)} />
         <div className="min-w-0">
           <p className="text-sm font-semibold">
             {copy.title}
-            <span className="ml-2 rounded-full border border-current/20 bg-white/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+            <span className="ml-2 rounded-full border border-current/20 bg-white/70 owner:bg-ds-n0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
               {copy.badge}
             </span>
           </p>
-          <p className="mt-1 text-sm text-[#5a403e]">{copy.body}</p>
+          <p className="mt-1 text-sm text-[#5a403e] owner:text-ds-text2">{copy.body}</p>
           {restaurant?.rejectionReason ? (
             <p className="mt-2 text-sm text-brand-maroon">
               <span className="font-semibold">Reason from the admin: </span>
