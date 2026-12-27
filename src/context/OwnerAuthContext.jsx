@@ -187,8 +187,8 @@ export function OwnerAuthProvider({ children }) {
     return u;
   }, [refreshRestaurant]);
 
-  const signup = useCallback(async ({ name, email, password, phone }) => {
-    const { data } = await authApi.ownerSignup({ name, email, password, phone });
+  const signup = useCallback(async ({ name, email, password, phone, otp }) => {
+    const { data } = await authApi.ownerSignup({ name, email, password, phone, otp });
     const { user: u, accessToken } = data.data;
     setAccessToken("owner", accessToken);
     setUser(u);

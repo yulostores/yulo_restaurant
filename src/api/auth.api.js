@@ -42,8 +42,10 @@ export const authApi = {
     client.post("/auth/customer/otp/verify", { phone, code, tosAccepted }),
 
   // ── Restaurant owner ────────────────────────────────────────────────────
-  ownerSignup: ({ name, email, password, phone }) =>
-    client.post("/owner/auth/signup", { name, email, password, phone }),
+  // Sign up verifies the mobile number first: request a code, then send it with the signup.
+  ownerSignupRequestOtp: ({ phone }) => client.post("/owner/auth/signup/request-otp", { phone }),
+  ownerSignup: ({ name, email, password, phone, otp }) =>
+    client.post("/owner/auth/signup", { name, email, password, phone, otp }),
   ownerLogin: ({ phone, password }) =>
     client.post("/owner/auth/login", { phone, password }),
   ownerLogout: () => client.post("/owner/auth/logout"),

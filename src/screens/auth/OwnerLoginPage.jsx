@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
+import { authApi } from "@/api/auth.api";
 import { useOwnerUi } from "@/lib/ownerTheme";
 import offerIllustration from "@/assets/offer-illustration.svg";
 import { PASSWORD_HINT, PHONE_RE, normalizePhone, passwordError } from "@/lib/ownerPassword";
@@ -8,12 +9,18 @@ import { PASSWORD_HINT, PHONE_RE, normalizePhone, passwordError } from "@/lib/ow
 // Keep in step with signupSchema in yulo_backend/server/routes/owner/auth.routes.js.
 const NAME_MIN = 2;
 const NAME_MAX = 60;
-function validateSignup({ name, phone, password }) {
+const RESEND_SECONDS = 30;
+const maskPhone = (phone) => `+91 ${phone.slice(0, 2)}••• ••${phone.slice(-3)}`;
+
+// `codeSentTo`: the number the last code went to. Changing the number needs a new code.
+function validateSignup({ name, phone, password }, { otp, codeSentTo }) {
   const errors = {};
   const trimmed = name.trim();
   if (trimmed.length < NAME_MIN) errors.name = `Full name must be at least ${NAME_MIN} characters`;
   else if (trimmed.length > NAME_MAX) errors.name = `Full name must be at most ${NAME_MAX} characters`;
   if (!PHONE_RE.test(phone)) errors.phone = "Enter a valid 10-digit mobile number";
+  else if (codeSentTo !== phone) errors.phone = "Verify your mobile number — tap Send code";
+  else if (!/^\d{6}$/.test(otp)) errors.otp = "Enter the 6-digit code sent to your mobile";
   const pwErr = passwordError(password);
   if (pwErr) errors.password = pwErr;
   return errors;
@@ -39,6 +46,45 @@ export default function OwnerLoginPage() {
 
   const [fieldErrors, setFieldErrors] = useState({});
 
+  // Sign up: the mobile number is verified with a 6-digit code before the account is created.
+  const [otp, setOtp] = useState("");
+  const [codeSentTo, setCodeSentTo] = useState("");
+  const [codeInfo, setCodeInfo] = useState("");
+  const [sending, setSending] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const codeSent = mode === "signup" && codeSentTo !== "" && codeSentTo === form.phone;
+
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  async function sendCode() {
+    setError("");
+    if (!PHONE_RE.test(form.phone)) {
+      setFieldErrors((prev) => ({ ...prev, phone: "Enter a valid 10-digit mobile number" }));
+      return;
+    }
+    setSending(true);
+    try {
+      const { data } = await authApi.ownerSignupRequestOtp({ phone: form.phone });
+      setCodeSentTo(form.phone);
+      setOtp("");
+      setResendIn(RESEND_SECONDS);
+      setFieldErrors((prev) => ({ ...prev, phone: "", otp: "" }));
+      setCodeInfo(
+        data.data?.devOtp
+          ? `Test code: ${data.data.devOtp}`
+          : `Code sent to ${maskPhone(form.phone)}`,
+      );
+    } catch (err) {
+      setFieldErrors((prev) => ({ ...prev, phone: err.message }));
+    } finally {
+      setSending(false);
+    }
+  }
+
   function handleChange(e) {
     const { name, value } = e.target;
     // Phone: digits only. A pasted "+91 98765-43210" is reduced to its 10-digit number.
@@ -53,7 +99,7 @@ export default function OwnerLoginPage() {
     // The mobile number is the login for both sign in and sign up.
     const errors =
       mode === "signup"
-        ? validateSignup(form)
+        ? validateSignup(form, { otp, codeSentTo })
         : PHONE_RE.test(form.phone)
           ? {}
           : { phone: "Enter a valid 10-digit mobile number" };
@@ -69,6 +115,7 @@ export default function OwnerLoginPage() {
           email: form.email,
           password: form.password,
           phone: form.phone,
+          otp,
         });
       }
       navigate("/dashboard", { replace: true });
@@ -201,6 +248,7 @@ export default function OwnerLoginPage() {
                 <label htmlFor="owner-login-phone" className="mb-1.5 block text-sm font-medium text-ds-text">
                   Mobile Number
                 </label>
+                <div className="relative">
                 <input
                   id="owner-login-phone"
                   name="phone"
@@ -211,10 +259,51 @@ export default function OwnerLoginPage() {
                   inputMode="numeric"
                   autoComplete="tel-national"
                   required
-                  className="h-12 w-full rounded-full border border-ds-border bg-ds-n25 px-5 text-sm text-ds-text placeholder:text-ds-text3 outline-none transition-colors hover:border-ds-n500 focus:border-ds-p500 focus:bg-ds-n0 focus:ring-1 focus:ring-ds-p500"
+                  className={`h-12 w-full rounded-full border border-ds-border bg-ds-n25 px-5 text-sm text-ds-text placeholder:text-ds-text3 outline-none transition-colors hover:border-ds-n500 focus:border-ds-p500 focus:bg-ds-n0 focus:ring-1 focus:ring-ds-p500 ${mode === "signup" ? "pr-32" : ""}`}
                 />
+                  {mode === "signup" ? (
+                    <button
+                      type="button"
+                      onClick={sendCode}
+                      disabled={sending || (codeSent && resendIn > 0)}
+                      className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-full bg-ds-p50 px-4 text-xs font-semibold text-ds-p700 transition-colors hover:bg-ds-p100 disabled:bg-transparent disabled:text-ds-text3"
+                    >
+                      {sending
+                        ? "Sending…"
+                        : codeSent
+                          ? resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"
+                          : "Send code"}
+                    </button>
+                  ) : null}
+                </div>
                 <FieldError message={fieldErrors.phone} />
               </div>
+
+              {codeSent ? (
+                <div>
+                  <label htmlFor="owner-signup-otp" className="mb-1.5 block text-sm font-medium text-ds-text">
+                    Verification code
+                  </label>
+                  <input
+                    id="owner-signup-otp"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="6-digit code"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => {
+                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                      setFieldErrors((prev) => ({ ...prev, otp: "" }));
+                    }}
+                    className="h-12 w-full rounded-full border border-ds-border bg-ds-n25 px-5 text-sm tabular-nums tracking-[0.3em] text-ds-text placeholder:tracking-normal placeholder:text-ds-text3 outline-none transition-colors hover:border-ds-n500 focus:border-ds-p500 focus:bg-ds-n0 focus:ring-1 focus:ring-ds-p500"
+                  />
+                  {fieldErrors.otp ? (
+                    <FieldError message={fieldErrors.otp} />
+                  ) : (
+                    <p role="status" className="mt-1.5 text-xs text-ds-text3">{codeInfo}</p>
+                  )}
+                </div>
+              ) : null}
 
               {mode === "signup" && (
                 <div>
