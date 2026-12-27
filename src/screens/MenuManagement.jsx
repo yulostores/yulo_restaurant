@@ -38,6 +38,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import WeightOptionsField from "@/components/WeightOptionsField";
+import { PRESET_WEIGHTS, isSoldByWeight, kgPriceOf, weightLabel } from "@/lib/weight";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useObjectUrl } from "@/lib/useObjectUrl";
@@ -107,6 +109,9 @@ const ITEM_NAME_MAX = 100;
 const EMPTY_ITEM = {
   name: "", description: "", prepTime: 20,
   sellingPrice: "", halfPlatePrice: "",
+  // "plate" = per plate / piece (optionally half and full); "weight" = sold by weight
+  // (sweets): sellingPrice is the 1 kg price and `weights` the grams it comes in.
+  sellBy: "plate", weights: PRESET_WEIGHTS,
   packagingCharge: "", availableOnline: true,
   categoryId: "", foodType: "veg",
   // GST-registered restaurants only: the dish's HSN / SAC code, and whether the price entered
@@ -190,8 +195,10 @@ export default function MenuManagement() {
   async function handleSubmit() {
     setStatusMsg("");
     const name = item.name.trim();
+    const byWeight = item.sellBy === "weight";
+    const priceName = byWeight ? "Price per 1 kg" : "Full plate price";
     if (!name || !item.categoryId || !item.sellingPrice) {
-      setStatusMsg("Name, category and full plate price are required.");
+      setStatusMsg(`Name, category and ${priceName.toLowerCase()} are required.`);
       return;
     }
     if (name.length > ITEM_NAME_MAX) {
@@ -199,9 +206,13 @@ export default function MenuManagement() {
       return;
     }
     const full = Number(item.sellingPrice);
-    const half = item.halfPlatePrice === "" || item.halfPlatePrice == null ? null : Number(item.halfPlatePrice);
+    const half = byWeight || item.halfPlatePrice === "" || item.halfPlatePrice == null ? null : Number(item.halfPlatePrice);
     if (!(full > 0)) {
-      setStatusMsg("Full plate price must be a positive amount.");
+      setStatusMsg(`${priceName} must be a positive amount.`);
+      return;
+    }
+    if (byWeight && item.weights.length === 0) {
+      setStatusMsg("Choose at least one weight the dish is sold in.");
       return;
     }
     if (half != null && !(half > 0 && half < full)) {
@@ -225,6 +236,8 @@ export default function MenuManagement() {
     // Always sent: an empty value is how removing a half plate (or an old discount, which the
     // form no longer offers) reaches the server on an edit.
     formData.append("halfPlatePrice", half == null ? "" : String(half));
+    // Always sent too: empty = sold per plate (clears the weights when switching back).
+    formData.append("weightOptions", byWeight ? JSON.stringify(item.weights) : "");
     formData.append("discountedPrice", "");
     formData.append("packagingCharge", String(packaging));
     formData.append("availableOnline", item.availableOnline ? "true" : "false");
@@ -258,6 +271,8 @@ export default function MenuManagement() {
       // An item saved with an old discounted price keeps charging that price as its full plate.
       sellingPrice:    existing.discountedPrice ?? existing.sellingPrice ?? "",
       halfPlatePrice:  existing.halfPlatePrice ?? "",
+      sellBy:          isSoldByWeight(existing) ? "weight" : "plate",
+      weights:         isSoldByWeight(existing) ? existing.weightOptions : PRESET_WEIGHTS,
       packagingCharge: existing.packagingCharge ? String(existing.packagingCharge) : "",
       availableOnline: existing.availableOnline !== false,
       hsnCode:         existing.hsnCode ?? "",
@@ -489,14 +504,55 @@ export default function MenuManagement() {
           {/* Pricing */}
           <Card className="flex flex-col gap-5 p-6">
             <h2 className={h2}>Pricing</h2>
+            <div className="flex flex-col gap-2">
+              <span id="menu-sell-by" className="text-sm font-semibold text-ds-text">Sold</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="menu-sell-by">
+                {[
+                  { value: "plate", label: "Per plate / piece" },
+                  { value: "weight", label: "By weight (kg / g)" },
+                ].map(({ value, label }) => {
+                  const on = item.sellBy === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setItem((i) => ({ ...i, sellBy: value }))}
+                      className={cn(
+                        "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition-colors active:scale-[.98]",
+                        on ? "border-ds-p400 bg-ds-p50 text-ds-p700" : "border-ds-border bg-ds-n0 text-ds-text2 hover:bg-ds-n75",
+                      )}
+                    >
+                      {on ? <Check className="h-4 w-4" /> : null}
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              {item.sellBy === "weight" ? (
+                <p className={help}>For sweets and similar items: enter the 1 kg price once and pick the weights.</p>
+              ) : null}
+            </div>
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="menu-full-plate-price" className="font-semibold">Full plate price</Label>
+                <Label htmlFor="menu-full-plate-price" className="font-semibold">
+                  {item.sellBy === "weight" ? "Price per 1 kg" : "Full plate price"}
+                </Label>
                 <RupeeInput id="menu-full-plate-price"
                   value={item.sellingPrice}
                   onChange={(e) => setItem((i) => ({ ...i, sellingPrice: e.target.value }))}
                 />
               </div>
+              {item.sellBy === "weight" ? (
+                <div className="sm:col-span-2">
+                  <WeightOptionsField
+                    weights={item.weights}
+                    kgPrice={item.sellingPrice}
+                    onChange={(weights) => setItem((i) => ({ ...i, weights }))}
+                  />
+                </div>
+              ) : (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="menu-half-plate-price" className="font-semibold">Half plate price</Label>
                 <RupeeInput id="menu-half-plate-price"
@@ -508,6 +564,7 @@ export default function MenuManagement() {
                   Leave empty if the dish comes in one size. When set, guests choose Half or Full.
                 </p>
               </div>
+              )}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="menu-packaging-charge" className="font-semibold">Packaging charge</Label>
                 <RupeeInput id="menu-packaging-charge"
@@ -516,7 +573,7 @@ export default function MenuManagement() {
                   placeholder="0"
                 />
                 <p className={help}>
-                  Per plate, on delivery and takeaway orders only — never on dine-in.
+                  {item.sellBy === "weight" ? "Per pack" : "Per plate"}, on delivery and takeaway orders only — never on dine-in.
                 </p>
               </div>
               {gstRegistered ? (
@@ -749,13 +806,15 @@ export default function MenuManagement() {
 
                 <div className="flex flex-col gap-1">
                   <span className={cn("text-lg font-semibold leading-snug tabular-nums", off ? "text-ds-text2" : "text-ds-text")}>
-                    {mi.halfPlatePrice != null ? (
+                    {mi.halfPlatePrice != null && !isSoldByWeight(mi) ? (
                       <span className="text-sm font-normal text-ds-text3">Half ₹{mi.halfPlatePrice} · Full </span>
                     ) : null}
-                    ₹{mi.effectivePrice ?? mi.discountedPrice ?? mi.sellingPrice}
+                    ₹{kgPriceOf(mi)}
+                    {isSoldByWeight(mi) ? <span className="text-sm font-normal text-ds-text3"> / kg</span> : null}
                   </span>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ds-text3">
                     {gstRegistered && mi.priceIncludesGst ? <span>incl. GST</span> : null}
+                    {isSoldByWeight(mi) ? <span>{mi.weightOptions.map(weightLabel).join(" · ")}</span> : null}
                     {mi.packagingCharge ? <span>+ ₹{mi.packagingCharge} packing</span> : null}
                     {mi.prepTime ? <span>{mi.prepTime} min</span> : null}
                     {mi.availableOnline === false ? (

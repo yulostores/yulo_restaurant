@@ -9,14 +9,27 @@ import { useStaffAuth } from "@/context/StaffAuthContext";
 import { useCreateOrder, useWaiterMenu } from "@/hooks/staff/useWaiter";
 import { useRestaurant } from "@/hooks/customer/useMenu";
 import { cn } from "@/lib/utils";
+import { isSoldByWeight, kgPriceOf, weightLabel, weightPortion, weightPrice } from "@/lib/weight";
 import WaiterLayout, { formatPrice } from "./WaiterLayout";
 import { useWaiter } from "./WaiterApp";
 
 /* ── Flatten the category tree, tagging each item with its category ── */
 // A dish sold in half and full plates becomes two cards ("(Half)" / "(Full)") with their own
 // prices. The card id carries the size ("<itemId>:half") so each size is its own cart line;
-// placeOrder splits it back into { menuItemId, portion }.
+// placeOrder splits it back into { menuItemId, portion }. A dish sold by weight becomes one
+// card per weight ("Kaju Katli (500 g)", id "<itemId>:500g"), priced from its 1 kg price.
 function withPortions(item, category) {
+  if (isSoldByWeight(item)) {
+    const kg = kgPriceOf(item);
+    return item.weightOptions.map((g) => ({
+      ...item,
+      category,
+      _id: `${item._id}:${weightPortion(g)}`,
+      name: `${item.name} (${weightLabel(g)})`,
+      effectivePrice: weightPrice(kg, g),
+      discountedPrice: null,
+    }));
+  }
   if (item.halfPlatePrice == null) return [{ ...item, category }];
   const full = item.effectivePrice ?? item.discountedPrice ?? item.sellingPrice;
   return [

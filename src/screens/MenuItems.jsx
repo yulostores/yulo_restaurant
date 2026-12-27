@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { isSoldByWeight, weightLabel } from "@/lib/weight";
 
 // The menu routes sit behind requireRestaurantApproved, so an unapproved
 // restaurant gets a 403 rather than an empty menu. Say why, in the owner's
@@ -63,7 +64,8 @@ function DishCard({ item, categoryName, onEdit, onToggle, toggling }) {
   const struck = item.discountedPrice != null && Number(item.sellingPrice) > Number(item.discountedPrice)
     ? item.sellingPrice
     : null;
-  const hasHalf = item.halfPlatePrice != null && item.halfPlatePrice !== "";
+  const byWeight = isSoldByWeight(item);
+  const hasHalf = !byWeight && item.halfPlatePrice != null && item.halfPlatePrice !== "";
   return (
     <article className="relative flex flex-col gap-3 rounded-[20px] border border-ds-border-card bg-ds-n0 p-4 transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ds-n100 hover:shadow-e1">
       <div
@@ -109,6 +111,11 @@ function DishCard({ item, categoryName, onEdit, onToggle, toggling }) {
           <s className="text-sm font-normal text-ds-text3">₹{struck}</s>
         ) : null}
         {hasHalf ? <span className="text-xs font-normal text-ds-text3">· 2 sizes</span> : null}
+        {byWeight ? (
+          <span className="text-xs font-normal text-ds-text3" title={item.weightOptions.map(weightLabel).join(", ")}>
+            / kg · {item.weightOptions.length === 1 ? weightLabel(item.weightOptions[0]) : `${item.weightOptions.length} weights`}
+          </span>
+        ) : null}
         {item.prepTime ? (
           <span className="ml-auto text-xs font-normal text-ds-text3">{item.prepTime} min</span>
         ) : null}
