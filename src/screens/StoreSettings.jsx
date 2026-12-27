@@ -1,14 +1,14 @@
 // Store Settings (/store-settings) — Figma node 151:602. Restaurant profile,
-// brand assets, weekly opening hours, delivery logistics, and legal/licensing
+// brand assets, weekly opening hours, and legal/licensing
 // details with a sticky unsaved-changes action bar (PRD §13.1 OWN-01).
 //
-// Four endpoints back this screen. Three of them are writes, each with its own record on
-// the Restaurant document, so a save fans out to all three:
+// Three endpoints back this screen. Two of them are writes, each with its own record on
+// the Restaurant document, so a save fans out to both:
 //   PATCH /owner/:rId/settings           multipart — profile, brand images, compliance
 //   PATCH /owner/:rId/settings/hours     { operatingHours: [{ day, isOpen, openTime, closeTime }] }
-//   PATCH /owner/:rId/settings/delivery  { radiusKm, baseCharge, freeThreshold, estimatedMinutes }
+// (Delivery radius, charges and timing are platform rules now, not restaurant settings.)
 //
-// The fourth is what the form is *made of*:
+// The third is what the form is *made of*:
 //   GET   /owner/settings-requirements   the field contract — see below
 //
 // Nothing on this screen decides what a field is called, whether it is mandatory, what a
@@ -36,12 +36,10 @@ import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import {
   buildSettingsFormData,
   getCurrentPosition,
-  useDeliverySettings,
   useHours,
   useSettings,
   useSettingsRequirements,
   useSetRestaurantLocation,
-  useUpdateDelivery,
   useUpdateHours,
   useUpdateSettings,
 } from "@/hooks/owner/useSettings";
@@ -77,7 +75,6 @@ import {
 
 // Settings that change what guests are charged (or the tax on it). A save that touches any
 // of them asks first and lists the before → after; everything else saves straight away.
-const formatRupees = (v) => (v === "" || v === null || v === undefined ? "none" : `₹${v}`);
 const CHARGE_FIELDS = [
   {
     path: "gstRegistered",
@@ -85,8 +82,6 @@ const CHARGE_FIELDS = [
     format: (v) => (v ? "On — food GST charged on orders" : "Off — no food GST"),
   },
   { path: "settings.gstNumber", label: "GST number", format: (v) => v || "none" },
-  { path: "delivery.baseCharge", label: "Delivery base charge", format: formatRupees },
-  { path: "delivery.freeThreshold", label: "Free delivery above", format: formatRupees },
 ];
 
 function chargeChanges(saved, next) {
@@ -97,14 +92,6 @@ function chargeChanges(saved, next) {
     const same = (before ?? "") === (after ?? "") || String(before ?? "") === String(after ?? "");
     return same ? [] : [{ ...f, before: f.format(before), after: f.format(after) }];
   });
-}
-
-// `Number(x) || fallback` would turn a deliberate 0 — free delivery, no minimum radius —
-// back into the default, so test for a finite number instead of truthiness.
-function toNumber(value, fallback) {
-  if (value === "" || value === null || value === undefined) return fallback;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
 }
 
 // A Date column comes back from Mongo as an ISO string; <input type="date"> wants YYYY-MM-DD.
@@ -141,8 +128,8 @@ function inputAttrs(field) {
 }
 
 // `help` comes from the field descriptor the server serves (config/storeSettings.config.js),
-// same as the label and the bounds — so a field whose MEANING needs explaining, like the
-// delivery radius, carries that explanation from the one place the rule itself lives rather
+// same as the label and the bounds — so a field whose MEANING needs explaining carries that
+// explanation from the one place the rule itself lives rather
 // than from a sentence hardcoded here that can drift away from it.
 function Field({ label, htmlFor, error, required, help, children }) {
   return (
@@ -201,7 +188,7 @@ function SectionCard({ title, right, children, className }) {
   );
 }
 
-// How far this restaurant reaches, and whether it is on the map at all.
+// Whether this restaurant is on the map at all, and how far it reaches.
 //
 // Mirrors server/config/delivery.config.js. An owner filling in this form has no other way
 // to tell whether their address was actually turned into a map point: the whole form can be
@@ -257,8 +244,8 @@ function MapPlacement({ restaurant, restaurantId }) {
           {placed ? (
             <>
               <span className="block text-sm font-bold text-ds-text">You are on the map.</span> Customers
-              within {DISCOVERY_RADIUS_KM} km of this pin see your restaurant, closest first. Your
-              delivery radius (under Delivery) decides how far you actually deliver.
+              within {DISCOVERY_RADIUS_KM} km of this pin see your restaurant, closest first, and can
+              order delivery from it.
             </>
           ) : (
             <>
@@ -626,7 +613,7 @@ function BrandImagePicker({ field, limits, file, currentUrl, onPick, onError, fi
 
 // Flattens the three server records into the single shape the form edits — which is the
 // shape the API expects, addressed by the same paths the field spec uses.
-function seedForm({ restaurant, hours, delivery, spec, hoursConfig }) {
+function seedForm({ restaurant, hours, spec, hoursConfig }) {
   const hoursMap = Object.fromEntries(
     (hours.length ? hours : restaurant.operatingHours ?? []).map((h) => [h.day, h]),
   );
@@ -653,13 +640,6 @@ function seedForm({ restaurant, hours, delivery, spec, hoursConfig }) {
       open: hhmmToTime(hoursMap[day]?.openTime ?? hoursConfig.defaultOpenTime),
       close: hhmmToTime(hoursMap[day]?.closeTime ?? hoursConfig.defaultCloseTime),
     })),
-    delivery: Object.fromEntries(
-      spec.section("delivery").map((f) => {
-        const key = leaf(f.path);
-        const value = delivery?.[key] ?? restaurant.delivery?.[key];
-        return [key, value == null ? "" : String(value)];
-      }),
-    ),
     // Whether food GST is charged on this restaurant's orders — the "tax" section's toggle.
     gstRegistered: restaurant.gstRegistered === true,
     settings: Object.fromEntries(
@@ -682,12 +662,10 @@ export default function StoreSettings() {
     isError: reqError,
   } = useSettingsRequirements();
   const { data: serverSettings, isLoading, isError } = useSettings(restaurantId);
-  // Hours and delivery config have their own endpoints.
+  // Hours have their own endpoint.
   const { data: serverHours = [] } = useHours(restaurantId);
-  const { data: serverDelivery } = useDeliverySettings(restaurantId);
   const updateMutation = useUpdateSettings(restaurantId);
   const updateHoursMutation = useUpdateHours(restaurantId);
-  const updateDeliveryMutation = useUpdateDelivery(restaurantId);
 
   const spec = useMemo(() => indexFields(requirements?.fields ?? []), [requirements]);
 
@@ -755,14 +733,13 @@ export default function StoreSettings() {
   // form yields to the server only when there is nothing unsaved to lose.
   useEffect(() => {
     if (!serverSettings || !requirements) return;
-    const signature = JSON.stringify([serverSettings, serverHours, serverDelivery]);
+    const signature = JSON.stringify([serverSettings, serverHours]);
     if (seededRef.current === signature) return;
     if (seededRef.current !== undefined && dirty) return;
     seededRef.current = signature;
     const seeded = seedForm({
       restaurant: serverSettings,
       hours: serverHours,
-      delivery: serverDelivery,
       spec,
       hoursConfig: requirements.hours,
     });
@@ -778,7 +755,7 @@ export default function StoreSettings() {
       if (draft) clearDraft(settingsDraftKey);
       setForm(seeded);
     }
-  }, [serverSettings, serverHours, serverDelivery, requirements, spec, dirty, settingsDraftKey]);
+  }, [serverSettings, serverHours, requirements, spec, dirty, settingsDraftKey]);
 
   // Auto-save edits in progress (debounced) so a refresh or a detour loses nothing. The
   // brand images can't be kept this way — a picked file has to be picked again.
@@ -862,7 +839,7 @@ export default function StoreSettings() {
   }
 
   const saving =
-    updateMutation.isPending || updateHoursMutation.isPending || updateDeliveryMutation.isPending;
+    updateMutation.isPending || updateHoursMutation.isPending;
 
   async function save() {
     setSubmitted(true);
@@ -943,15 +920,6 @@ export default function StoreSettings() {
           openTime: timeToHhmm(h.open) ?? requirements.hours.defaultOpenTime,
           closeTime: timeToHhmm(h.close) ?? requirements.hours.defaultCloseTime,
         })),
-      );
-
-      step = "delivery";
-      await updateDeliveryMutation.mutateAsync(
-        Object.fromEntries(
-          // Cleared on purpose when left blank — the endpoint replaces the whole delivery
-          // object, so an omitted key removes the value rather than keeping the old one.
-          Object.entries(form.delivery).map(([key, value]) => [key, toNumber(value, undefined)]),
-        ),
       );
 
       // The top bar and /profile read the restaurant from the auth context, which is
@@ -1192,11 +1160,9 @@ export default function StoreSettings() {
       value={
         field.path.startsWith("settings.")
           ? form.settings[leaf(field.path)]
-          : field.path.startsWith("delivery.")
-            ? form.delivery[leaf(field.path)]
-            : field.path.startsWith("address.")
-              ? form.address[leaf(field.path)]
-              : form[field.path]
+          : field.path.startsWith("address.")
+            ? form.address[leaf(field.path)]
+            : form[field.path]
       }
       onChange={onInput(field)}
       onBlur={() => setTouched((t) => ({ ...t, [field.path]: true }))}
@@ -1276,7 +1242,7 @@ export default function StoreSettings() {
     <DashboardLayout>
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
         <p className="text-sm text-ds-text2">
-          Manage your restaurant profile, hours, delivery, and compliance details.
+          Manage your restaurant profile, hours, and compliance details.
           Fields marked <span className="font-semibold text-ds-e500">*</span> are
           required — changes can&apos;t be saved until each one holds a valid value.
         </p>
@@ -1419,24 +1385,6 @@ export default function StoreSettings() {
               {errorFor("hours")}
             </p>
           ) : null}
-        </SectionCard>
-
-        {/* Delivery logistics */}
-        <SectionCard title="Delivery logistics">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {spec.section("delivery").map((field) => (
-              <Field
-                key={field.path}
-                label={field.label}
-                htmlFor={inputId(field.path)}
-                required={field.required}
-                error={errorFor(field.path)}
-                help={field.help}
-              >
-                {renderInput(field)}
-              </Field>
-            ))}
-          </div>
         </SectionCard>
 
         {/* Business details */}

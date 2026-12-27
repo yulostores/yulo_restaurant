@@ -45,9 +45,6 @@ export const ownerApi = {
   updateHours: (rId, body) =>
     client.patch(`/owner/${rId}/settings/hours`, body),
 
-  getDelivery: (rId) => client.get(`/owner/${rId}/settings/delivery`),
-  updateDelivery: (rId, body) =>
-    client.patch(`/owner/${rId}/settings/delivery`, body),
 
   // ── Compliance documents (allowed at any approvalStatus) ─────────
   // The scans behind the licence numbers above. Admin reviews each one and marks it

@@ -5,7 +5,6 @@ export const settingsKeys = {
   all:      (rId) => ["settings", rId],
   main:     (rId) => ["settings", rId, "main"],
   hours:    (rId) => ["settings", rId, "hours"],
-  delivery: (rId) => ["settings", rId, "delivery"],
   // Not restaurant-scoped — the contract is the same for every store, and the create
   // step needs it before a restaurant id exists.
   requirements: () => ["settings", "requirements"],
@@ -127,23 +126,3 @@ export function useUpdateHours(restaurantId) {
   });
 }
 
-// ── Delivery config ───────────────────────────────────────────────────
-// { radiusKm, baseCharge, freeThreshold, estimatedMinutes }
-export function useDeliverySettings(restaurantId) {
-  return useQuery({
-    queryKey: settingsKeys.delivery(restaurantId),
-    // GET /settings/delivery answers { data: { delivery: {...} } } — unwrapping only to
-    // `data` handed callers an object whose radiusKm/baseCharge/… were all undefined.
-    queryFn: () => ownerApi.getDelivery(restaurantId).then((r) => r.data.data.delivery ?? r.data.data),
-    enabled: !!restaurantId,
-    staleTime: 5 * 60_000,
-  });
-}
-
-export function useUpdateDelivery(restaurantId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body) => ownerApi.updateDelivery(restaurantId, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: settingsKeys.all(restaurantId) }),
-  });
-}
