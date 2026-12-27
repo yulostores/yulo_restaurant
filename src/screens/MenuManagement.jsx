@@ -814,7 +814,9 @@ export default function MenuManagement() {
                   </span>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ds-text3">
                     {gstRegistered && mi.priceIncludesGst ? <span>incl. GST</span> : null}
-                    {isSoldByWeight(mi) ? <span>{mi.weightOptions.map(weightLabel).join(" · ")}</span> : null}
+                    {isSoldByWeight(mi)
+                      ? mi.weightOptions.map((g) => <span key={g} className="whitespace-nowrap">{weightLabel(g)}</span>)
+                      : null}
                     {mi.packagingCharge ? <span>+ ₹{mi.packagingCharge} packing</span> : null}
                     {mi.prepTime ? <span>{mi.prepTime} min</span> : null}
                     {mi.availableOnline === false ? (
