@@ -199,6 +199,13 @@ export function OwnerAuthProvider({ children }) {
     return u;
   }, []);
 
+  // Change the password and keep this session: the server signs every other one out and
+  // hands back a new access token (and refresh cookie) for this one.
+  const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
+    const { data } = await authApi.ownerChangePassword({ currentPassword, newPassword });
+    setAccessToken("owner", data.data.accessToken);
+  }, []);
+
   const logout = useCallback(async () => {
     try { await authApi.ownerLogout(); } catch { /* silent */ }
     // Leave the live room now — nothing about customers may reach a signed-out screen.
@@ -227,6 +234,7 @@ export function OwnerAuthProvider({ children }) {
         login,
         signup,
         logout,
+        changePassword,
         fetchRestaurants,
         updateUser,
         updateRestaurant,

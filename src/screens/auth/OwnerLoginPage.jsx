@@ -1,32 +1,13 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useOwnerUi } from "@/lib/ownerTheme";
 import offerIllustration from "@/assets/offer-illustration.svg";
+import { PASSWORD_HINT, PHONE_RE, normalizePhone, passwordError } from "@/lib/ownerPassword";
 
 // Keep in step with signupSchema in yulo_backend/server/routes/owner/auth.routes.js.
 const NAME_MIN = 2;
 const NAME_MAX = 60;
-const PHONE_RE = /^[6-9]\d{9}$/;
-
-function normalizePhone(raw) {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length > 10 && digits.startsWith("91")) digits = digits.slice(2);
-  else if (digits.length > 10 && digits.startsWith("0")) digits = digits.slice(1);
-  return digits.slice(0, 10);
-}
-
-function passwordError(pw) {
-  if (pw.length < 8) return "Password must be at least 8 characters";
-  if (pw.length > 64) return "Password must be at most 64 characters";
-  const missing = [];
-  if (!/[a-z]/.test(pw)) missing.push("a lowercase letter");
-  if (!/[A-Z]/.test(pw)) missing.push("an uppercase letter");
-  if (!/\d/.test(pw)) missing.push("a number");
-  if (!/[^A-Za-z0-9]/.test(pw)) missing.push("a special character");
-  return missing.length ? `Password needs ${missing.join(", ")}` : "";
-}
-
 function validateSignup({ name, phone, password }) {
   const errors = {};
   const trimmed = name.trim();
@@ -44,11 +25,14 @@ function FieldError({ message }) {
 
 export default function OwnerLoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, signup } = useOwnerAuth();
+  // Back from a password reset: say so, and keep the number they used.
+  const resetDone = location.state?.passwordReset === true;
   useOwnerUi();
 
   const [mode, setMode]     = useState("login");
-  const [form, setForm]     = useState({ name: "", email: "", password: "", phone: "" });
+  const [form, setForm]     = useState({ name: "", email: "", password: "", phone: location.state?.phone ?? "" });
   const [error, setError]   = useState("");
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -280,11 +264,17 @@ export default function OwnerLoginPage() {
                 </div>
                 {mode === "signup" && !fieldErrors.password && (
                   <p className="mt-1.5 text-xs text-ds-text3">
-                    8+ characters with uppercase, lowercase, a number and a special character.
+                    {PASSWORD_HINT}
                   </p>
                 )}
                 <FieldError message={fieldErrors.password} />
               </div>
+
+              {resetDone && mode === "login" && !error ? (
+                <div role="status" className="rounded-2xl bg-ds-s100 px-4 py-3 text-sm text-ds-s700">
+                  Password reset. Sign in with your new password.
+                </div>
+              ) : null}
 
               {error && (
                 <div className="flex items-start gap-2.5 rounded-2xl bg-ds-e100 px-4 py-3">
@@ -302,6 +292,18 @@ export default function OwnerLoginPage() {
                   ? mode === "login" ? "Signing in…" : "Creating account…"
                   : mode === "login" ? "Sign in" : "Create account"}
               </button>
+
+              {mode === "login" ? (
+                <p className="text-center">
+                  <Link
+                    to="/owner/forgot-password"
+                    state={{ phone: form.phone }}
+                    className="text-sm font-semibold text-ds-p700 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </p>
+              ) : null}
             </form>
           </div>
 

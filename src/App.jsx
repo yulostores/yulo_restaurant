@@ -31,6 +31,7 @@ import ManagerTables from "./screens/manager/ManagerTables";
 import CustomerApp from "./screens/customer/CustomerApp";
 import WaiterApp from "./screens/waiter/WaiterApp";
 import OwnerLoginPage from "./screens/auth/OwnerLoginPage";
+import OwnerForgotPassword from "./screens/auth/OwnerForgotPassword";
 import StaffLoginPage from "./screens/auth/StaffLoginPage";
 import OwnerRoute from "./components/OwnerRoute";
 import ApprovalGate from "./components/ApprovalGate";
@@ -41,6 +42,7 @@ export default function App() {
     <Routes>
       {/* ── Auth routes (public) ─────────────────────────────────────── */}
       <Route path="/owner/login" element={<OwnerLoginPage />} />
+      <Route path="/owner/forgot-password" element={<OwnerForgotPassword />} />
       <Route path="/staff/login" element={<StaffLoginPage />} />
 
       {/* ── Owner portal (protected) ───────────────────────────────────

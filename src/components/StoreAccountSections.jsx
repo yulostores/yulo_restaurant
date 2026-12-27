@@ -207,9 +207,14 @@ function PersonalDetails({ user, restaurantName }) {
             Restaurant owner{restaurantName ? ` · ${restaurantName}` : ""}
           </span>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/profile">Edit details</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/profile#change-password">Change password</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/profile">Edit details</Link>
+          </Button>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <ReadOnly label="Full name">{user?.name || "—"}</ReadOnly>

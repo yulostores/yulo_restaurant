@@ -7,13 +7,11 @@
 // forms never write the same fields.
 //
 // The PATCH body carries `name`, `phone` and an optional `avatar` file, so email
-// and role are shown read-only. Password change has no endpoint yet and
-// notification preferences live on a separate resource; neither is surfaced here.
-// Tracked in API-GAPS.md rather than described on screen — owners shouldn't read
-// API specs.
+// and role are shown read-only. The password is changed in its own card below
+// (POST /owner/auth/change-password — components/ChangePasswordCard.jsx).
 
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ImageUp, Lock, Store } from "lucide-react";
 
@@ -23,6 +21,7 @@ import { useSettings } from "@/hooks/owner/useSettings";
 import { userApi, buildProfileFormData } from "@/api/user.api";
 import DashboardLayout from "@/components/DashboardLayout";
 import ApprovalNotice from "@/components/ApprovalNotice";
+import ChangePasswordCard from "@/components/ChangePasswordCard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +50,7 @@ function initials(name = "") {
 export default function Profile() {
   const { user, restaurant: cachedRestaurant, restaurantId, updateUser } = useOwnerAuth();
   const qc = useQueryClient();
+  const { hash } = useLocation();
 
   // The context copy is restored from localStorage and only refreshed at login, so a logo
   // changed in Store Settings would show stale here. useSettings shares its react-query
@@ -165,6 +165,12 @@ export default function Profile() {
       avatarFile ? buildProfileFormData({ ...patch, avatar: avatarFile }) : patch,
     );
   }
+
+  // /profile#change-password (Store Settings' link) lands on the password card.
+  useEffect(() => {
+    if (hash !== "#change-password" || isLoading) return;
+    document.getElementById("change-password")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, isLoading]);
 
   const account = profile ?? user;
   const avatarSrc = avatarPreview ?? profile?.profilePicture ?? undefined;
@@ -330,6 +336,9 @@ export default function Profile() {
           </Button>
         </Card>
       </form>
+      <div className="mt-6">
+        <ChangePasswordCard />
+      </div>
     </DashboardLayout>
   );
 }

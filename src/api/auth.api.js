@@ -47,6 +47,15 @@ export const authApi = {
   ownerLogin: ({ phone, password }) =>
     client.post("/owner/auth/login", { phone, password }),
   ownerLogout: () => client.post("/owner/auth/logout"),
+  // Forgot password: a code to the login mobile, then the new password. `devOtp` comes back
+  // outside production only.
+  ownerForgotPasswordRequest: ({ phone }) =>
+    client.post("/owner/auth/forgot-password/request", { phone }),
+  ownerForgotPasswordReset: ({ phone, otp, newPassword }) =>
+    client.post("/owner/auth/forgot-password/reset", { phone, otp, newPassword }),
+  // Signed in. Returns a fresh accessToken; every other session is signed out.
+  ownerChangePassword: ({ currentPassword, newPassword }) =>
+    client.post("/owner/auth/change-password", { currentPassword, newPassword }),
 
   // ── Staff (phone + OTP) ─────────────────────────────────────────────────
   // _staff: true tells the interceptor to attach the staff token, not the
