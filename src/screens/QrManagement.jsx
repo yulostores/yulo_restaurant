@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, CircleAlert, Download, Plus, Printer, QrCode, RotateCcw, Search, X } from "lucide-react";
+import { Check, CircleAlert, Download, Plus, Printer, QrCode, Search, X } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useTables, useCreateTable, useGenerateQR, useVoidQR } from "@/hooks/owner/useTables";
@@ -81,7 +81,7 @@ function QrAction({ icon: Icon, label, onClick, className }) {
   );
 }
 
-function QrCard({ code, onDownload, onPrint, onRegenerate }) {
+function QrCard({ code, onDownload, onPrint }) {
   return (
     <Card className="overflow-hidden transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5">
       {/* QR image area */}
@@ -106,10 +106,9 @@ function QrCard({ code, onDownload, onPrint, onRegenerate }) {
       </div>
 
       {/* Actions */}
-      <div className="grid grid-cols-3 border-t border-ds-border-card">
+      <div className="grid grid-cols-2 border-t border-ds-border-card">
         <QrAction icon={Download} label="Save" onClick={onDownload} />
-        <QrAction icon={Printer} label="Print" onClick={onPrint} className="border-x border-ds-border-card" />
-        <QrAction icon={RotateCcw} label="Renew" onClick={onRegenerate} />
+        <QrAction icon={Printer} label="Print" onClick={onPrint} className="border-l border-ds-border-card" />
       </div>
     </Card>
   );
@@ -162,10 +161,6 @@ export default function QrManagement() {
     } catch {
       // error shown via generateQR.isError
     }
-  }
-
-  function regenerate(code) {
-    generateQR.mutate(code.id);
   }
 
   const visible = codes.filter((c) =>
@@ -312,7 +307,6 @@ export default function QrManagement() {
                   code={code}
                   onDownload={() => downloadQr(code)}
                   onPrint={() => printQr(code)}
-                  onRegenerate={() => regenerate(code)}
                 />
               ))}
             </div>
