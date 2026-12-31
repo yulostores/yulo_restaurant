@@ -3,12 +3,13 @@ import { ImageIcon, Pencil, Plus, Search, UtensilsCrossed, X } from "lucide-reac
 import { useNavigate } from "react-router-dom";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
-import { useCategories, useMenuItems, useToggleMenuItem } from "@/hooks/owner/useMenuItems";
+import { useCategories, useMenuItems, useToggleMenuItem, useUpdateCategory } from "@/hooks/owner/useMenuItems";
 import { errorMessage, isNotApprovedError } from "@/lib/errors";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { isSoldByWeight, weightLabel } from "@/lib/weight";
@@ -32,28 +33,117 @@ const STATUS_FILTERS = [
 const notice = "rounded-2xl border border-ds-w100 bg-ds-w100 px-4 py-3 text-sm text-ds-w700";
 
 // `.m-cat-row`: a category in the side card; the active one is a primary-700 pill.
-function CategoryRow({ label, count, active, onClick }) {
+// With `onRename`, a pencil (shown on hover and on the active row) edits the name in place.
+// Dishes point at the category's id, so renaming keeps every dish in it.
+function CategoryRow({ label, count, active, onClick, onRename }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue]     = useState(label);
+  const [error, setError]     = useState("");
+  const [saving, setSaving]   = useState(false);
+
+  function start() {
+    setValue(label);
+    setError("");
+    setEditing(true);
+  }
+
+  async function save(event) {
+    event?.preventDefault();
+    const name = value.trim();
+    if (!name) { setError("Add a category name"); return; }
+    if (name === label) { setEditing(false); return; }
+    setSaving(true);
+    try {
+      await onRename(name);
+      setEditing(false);
+    } catch (err) {
+      setError(err?.code === "DUPLICATE_KEY"
+        ? "Another category already has this name"
+        : errorMessage(err, "Couldn't rename this category"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <form onSubmit={save} className="space-y-1.5 rounded-xl bg-ds-n50 p-2">
+        <Input
+          autoFocus
+          value={value}
+          maxLength={60}
+          aria-label="New category name"
+          disabled={saving}
+          onChange={(e) => { setValue(e.target.value); setError(""); }}
+          onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }}
+          className="h-9 w-full px-3 text-sm owner:h-9 owner:px-3"
+        />
+        {error && <p role="alert" className="px-1 text-xs text-ds-e700">{error}</p>}
+        <div className="flex justify-end gap-1">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setEditing(false)}
+            aria-label="Cancel rename"
+            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-ds-text2 transition-colors hover:bg-ds-n75 disabled:opacity-40"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            aria-label="Save category name"
+            className="rounded-lg bg-ds-p700 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40"
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
+    <div
       className={cn(
-        "group flex h-10 w-full items-center gap-2 rounded-xl py-2 pl-3 pr-2 text-left text-base font-medium transition-colors active:scale-[.98]",
+        "group flex h-10 w-full items-center rounded-xl transition-colors",
         active ? "bg-ds-p700 text-ds-n0" : "text-ds-text hover:bg-ds-n75",
       )}
     >
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active}
+        onClick={onClick}
         className={cn(
-          "min-w-6 rounded-full px-2 py-0.5 text-center text-sm font-semibold leading-[1.3] tabular-nums transition-colors",
-          active ? "bg-ds-n900 text-ds-n0" : "bg-ds-n75 text-ds-text2 group-hover:bg-ds-n0",
+          "flex h-full min-w-0 flex-1 items-center gap-2 rounded-xl py-2 pl-3 text-left text-base font-medium active:scale-[.98]",
+          onRename ? "pr-1" : "pr-2",
         )}
       >
-        {count}
-      </span>
-    </button>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span
+          className={cn(
+            "min-w-6 rounded-full px-2 py-0.5 text-center text-sm font-semibold leading-[1.3] tabular-nums transition-colors",
+            active ? "bg-ds-n900 text-ds-n0" : "bg-ds-n75 text-ds-text2 group-hover:bg-ds-n0",
+          )}
+        >
+          {count}
+        </span>
+      </button>
+      {onRename && (
+        <button
+          type="button"
+          onClick={start}
+          aria-label={`Rename ${label}`}
+          title="Rename category"
+          className={cn(
+            "mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-[opacity,background-color] focus-visible:opacity-100 group-hover:opacity-100",
+            active ? "opacity-100 hover:bg-white/15" : "opacity-0 text-ds-text3 hover:bg-ds-n0 hover:text-ds-p700",
+          )}
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -151,6 +241,15 @@ export default function MenuItems() {
   });
   const { data: categoryList = [] } = useCategories(restaurantId, { enabled: isApproved });
   const toggleMutation = useToggleMenuItem(restaurantId);
+  const updateCategory = useUpdateCategory(restaurantId);
+
+  async function renameCategory(oldName, newName) {
+    const cat = categoryList.find((c) => c.name === oldName);
+    if (!cat) return;
+    await updateCategory.mutateAsync({ cId: cat._id, body: { name: newName } });
+    // The selected tab is held by name; keep it on the renamed category.
+    setCategory((current) => (current === oldName ? newName : current));
+  }
 
   // Items carry `categoryId` as a raw id, so resolve names from the category list.
   const categoryNameById = useMemo(
@@ -258,6 +357,7 @@ export default function MenuItems() {
                 count={countFor(c)}
                 active={category === c}
                 onClick={() => setCategory(c)}
+                onRename={c === "all" ? undefined : (name) => renameCategory(c, name)}
               />
             ))}
           </div>
