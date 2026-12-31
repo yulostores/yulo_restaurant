@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, CircleAlert, Download, Plus, Printer, QrCode, Search, X } from "lucide-react";
+import { Check, CircleAlert, Download, Pencil, Plus, Printer, QrCode, Search, X } from "lucide-react";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
-import { useTables, useCreateTable, useGenerateQR, useVoidQR } from "@/hooks/owner/useTables";
+import { useTables, useCreateTable, useGenerateQR, useUpdateTable, useVoidQR } from "@/hooks/owner/useTables";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,91 @@ function QrAction({ icon: Icon, label, onClick, className }) {
   );
 }
 
-function QrCard({ code, onDownload, onPrint }) {
+// The QR's name is its table's name. Renaming never changes the QR itself: the code carries the
+// table's id, not its name, so printed stickers keep working.
+function QrName({ code, onRename }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue]     = useState(code.label);
+  const [error, setError]     = useState("");
+  const [saving, setSaving]   = useState(false);
+
+  function start() {
+    setValue(code.label);
+    setError("");
+    setEditing(true);
+  }
+
+  async function save(event) {
+    event?.preventDefault();
+    const name = value.trim();
+    if (!name) { setError("Add a QR name"); return; }
+    if (name === code.label) { setEditing(false); return; }
+    setSaving(true);
+    try {
+      await onRename(name);
+      setEditing(false);
+    } catch (err) {
+      const message = err?.response?.data?.message || err?.message || "";
+      setError(/already exists/i.test(message) ? "Another QR already has this name" : message || "Couldn't rename this QR");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex items-center gap-1">
+        <p className="min-w-0 flex-1 truncate text-base font-semibold text-ds-text">{code.label}</p>
+        <button
+          type="button"
+          onClick={start}
+          aria-label={`Rename ${code.label}`}
+          title="Rename"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-ds-text3 transition-colors hover:bg-ds-p50 hover:text-ds-p700"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-1.5">
+      <Input
+        autoFocus
+        value={value}
+        maxLength={30}
+        aria-label="New QR name"
+        disabled={saving}
+        onChange={(e) => { setValue(e.target.value); setError(""); }}
+        onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }}
+        className="h-9 w-full px-3 text-sm owner:h-9 owner:px-3"
+      />
+      {error && <p role="alert" className="text-xs text-ds-e700">{error}</p>}
+      <div className="flex justify-end gap-1">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => setEditing(false)}
+          aria-label="Cancel rename"
+          className="rounded-lg px-2.5 py-1 text-xs font-semibold text-ds-text2 transition-colors hover:bg-ds-n75 disabled:opacity-40"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          aria-label="Save name"
+          className="rounded-lg bg-ds-p700 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function QrCard({ code, onDownload, onPrint, onRename }) {
   return (
     <Card className="overflow-hidden transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5">
       {/* QR image area */}
@@ -101,7 +185,7 @@ function QrCard({ code, onDownload, onPrint }) {
 
       {/* Info row */}
       <div className="border-t border-ds-border-card px-4 py-3">
-        <p className="truncate text-base font-semibold text-ds-text">{code.label}</p>
+        <QrName code={code} onRename={onRename} />
         <p className="mt-0.5 text-sm text-ds-text3">Generated {formatDate(code.generatedAt)}</p>
       </div>
 
@@ -119,6 +203,7 @@ export default function QrManagement() {
   const { data: tables = [], isLoading } = useTables(restaurantId);
   const createTable = useCreateTable(restaurantId);
   const generateQR  = useGenerateQR(restaurantId);
+  const updateTable = useUpdateTable(restaurantId);
   const voidQR      = useVoidQR(restaurantId);
 
   const [tableNumber, setTableNumber] = useState("");
@@ -307,6 +392,10 @@ export default function QrManagement() {
                   code={code}
                   onDownload={() => downloadQr(code)}
                   onPrint={() => printQr(code)}
+                  onRename={async (name) => {
+                    await updateTable.mutateAsync({ tableId: code.id, body: { identifier: name } });
+                    setGenerated((g) => (g && g.id === code.id ? { ...g, label: name } : g));
+                  }}
                 />
               ))}
             </div>
