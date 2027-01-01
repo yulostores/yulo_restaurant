@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { ImageIcon, Pencil, Plus, Search, UtensilsCrossed, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { FileSpreadsheet, ImageIcon, Pencil, Plus, Search, UtensilsCrossed, X } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
 import { useCategories, useMenuItems, useToggleMenuItem, useUpdateCategory } from "@/hooks/owner/useMenuItems";
@@ -28,6 +28,7 @@ const STATUS_FILTERS = [
   { value: "all",         label: "All" },
   { value: "available",   label: "Available" },
   { value: "unavailable", label: "Unavailable" },
+  { value: "nophoto",     label: "No photo" },
 ];
 
 const notice = "rounded-2xl border border-ds-w100 bg-ds-w100 px-4 py-3 text-sm text-ds-w700";
@@ -233,7 +234,9 @@ export default function MenuItems() {
 
   const [search, setSearch]     = useState("");
   const [category, setCategory] = useState("all");
-  const [status, setStatus]     = useState("all");
+  // "Add photos" after an Excel upload opens this screen on the "No photo" filter.
+  const location = useLocation();
+  const [status, setStatus]     = useState(location.state?.status === "nophoto" ? "nophoto" : "all");
 
   // Don't even fire the request before approval — it would only 403.
   const { data: items = [], isLoading, isError, error } = useMenuItems(restaurantId, {
@@ -274,7 +277,8 @@ export default function MenuItems() {
       const matchCategory = category === "all" || cat === category;
       const matchStatus   = status === "all"
         || (status === "available"   &&  i.isAvailable)
-        || (status === "unavailable" && !i.isAvailable);
+        || (status === "unavailable" && !i.isAvailable)
+        || (status === "nophoto"     && !i.image);
       return matchSearch && matchCategory && matchStatus;
     }),
   [items, search, category, status, categoryNameById]);
@@ -369,6 +373,13 @@ export default function MenuItems() {
             <h1 className="flex-1 text-[32px] font-bold leading-[1.25] tracking-[-0.64px] text-ds-text">
               {category === "all" ? "All items" : category}
             </h1>
+            <button
+              type="button"
+              onClick={() => navigate("/menu-items/import")}
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-ds-border bg-ds-n0 px-4 text-sm font-semibold text-ds-text transition-colors hover:border-ds-p200 hover:bg-ds-p50 hover:text-ds-p700 active:scale-[.98]"
+            >
+              <FileSpreadsheet className="h-4 w-4" /> Upload from Excel
+            </button>
             <div className="inline-flex rounded-full bg-ds-n75 p-1" role="group" aria-label="Filter by status">
               {STATUS_FILTERS.map((s) => (
                 <button

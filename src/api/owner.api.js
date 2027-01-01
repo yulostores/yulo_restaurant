@@ -286,6 +286,18 @@ export const ownerApi = {
   removeStaff: (rId, staffId) =>
     client.delete(`/owner/${rId}/staff/${staffId}`),
 
+  // ── Menu from Excel (yulo_backend services/menuImport.service.js) ──
+  downloadMenuTemplate: (rId) =>
+    client.get(`/owner/${rId}/menu-items/import-template`, { responseType: "blob" }).then((r) => r.data),
+  // dryRun: check the sheet and return the preview; nothing is saved.
+  importMenuSheet: (rId, file, { dryRun = false } = {}) => {
+    const form = new FormData();
+    form.append("file", file);
+    return client
+      .post(`/owner/${rId}/menu-items/import`, form, { params: dryRun ? { dryRun: "true" } : undefined })
+      .then((r) => r.data.data);
+  },
+
   // ── Categories & Subcategories ───────────────────────────────────
   listCategories: (rId) => client.get(`/owner/${rId}/categories`),
   createCategory: (rId, body) => client.post(`/owner/${rId}/categories`, body),

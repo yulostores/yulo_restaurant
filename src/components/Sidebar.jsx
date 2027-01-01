@@ -19,7 +19,7 @@ import {
   X,
   BellRing,
   Wallet,
-  FileText,
+  FileText, FileSpreadsheet
 } from "lucide-react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -58,6 +58,7 @@ const NAV_SECTIONS = [
     items: [
       { to: "/menu-items", label: "Menu Items", icon: ChefHat },
       { to: "/menu-management", label: "Add Items", icon: PlusCircle },
+      { to: "/menu-items/import", label: "Upload from Excel", icon: FileSpreadsheet },
     ],
   },
   {

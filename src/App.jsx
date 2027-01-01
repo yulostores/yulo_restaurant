@@ -6,6 +6,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import OwnerDashboard from "./screens/OwnerDashboard";
 import MenuManagement from "./screens/MenuManagement";
 import QrManagement from "./screens/QrManagement";
+import MenuImport from "./screens/MenuImport";
 import Offers from "./screens/Offers";
 import LiveMonitor from "./screens/LiveMonitor";
 import ManageOrders from "./screens/ManageOrders";
@@ -59,6 +60,7 @@ export default function App() {
       <Route path="/bill" element={<OwnerRoute><ApprovalGate><BillDetails /></ApprovalGate></OwnerRoute>} />
       <Route path="/cancellations" element={<OwnerRoute><ApprovalGate><Cancellations /></ApprovalGate></OwnerRoute>} />
       <Route path="/menu-items" element={<OwnerRoute><ApprovalGate><MenuItems /></ApprovalGate></OwnerRoute>} />
+      <Route path="/menu-items/import" element={<OwnerRoute><ApprovalGate><MenuImport /></ApprovalGate></OwnerRoute>} />
       <Route path="/live-monitor" element={<OwnerRoute><ApprovalGate><LiveMonitor /></ApprovalGate></OwnerRoute>} />
       <Route path="/store-settings" element={<OwnerRoute><ApprovalGate><StoreSettings /></ApprovalGate></OwnerRoute>} />
       <Route path="/staff" element={<OwnerRoute><ApprovalGate><StaffManagement /></ApprovalGate></OwnerRoute>} />

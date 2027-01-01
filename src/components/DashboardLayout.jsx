@@ -23,6 +23,7 @@ const TITLES = [
   [/^\/orders/, "Orders"],
   [/^\/bill/, "Bills"],
   [/^\/cancellations/, "Cancellations"],
+  [/^\/menu-items\/import/, "Upload menu from Excel"],
   [/^\/menu-items/, "Menu Items"],
   [/^\/menu-management/, "Add Items"],
   [/^\/offers/, "Offers & Coupons"],
