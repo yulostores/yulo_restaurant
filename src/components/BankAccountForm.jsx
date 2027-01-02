@@ -481,11 +481,17 @@ export default function BankAccountForm({
                     size="sm"
                     onClick={() => fileRef.current?.click()}
                   >
-                    <Upload /> {proofFile || proofDoc ? "Replace" : "Upload"}
+                    <Upload /> {!proofFile && proofDoc?.status === "rejected" ? "Re-upload" : proofFile || proofDoc ? "Replace" : "Upload"}
                   </Button>
                 </>
               )}
             </div>
+            {!proofFile && proofDoc?.status === "rejected" && proofDoc.rejectionReason ? (
+              <p className="mt-1 text-xs text-ds-e700">
+                <span className="font-semibold">Rejected: </span>
+                {proofDoc.rejectionReason}
+              </p>
+            ) : null}
             {proofFile ? (
               <button
                 type="button"

@@ -9,12 +9,13 @@
 // submit and correct their application while they wait.
 
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Clock, Lock, RefreshCw } from "lucide-react";
+import { Clock, FileWarning, Lock, RefreshCw } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import ApprovalNotice from "@/components/ApprovalNotice";
 import { Button } from "@/components/ui/button";
 import { useOwnerAuth } from "@/context/OwnerAuthContext";
+import { DOCUMENT_TYPES, useDocuments } from "@/hooks/owner/useDocuments";
 import { approvalCopy, isAlwaysAllowed } from "@/lib/approval";
 import { errorMessage } from "@/lib/errors";
 
@@ -29,8 +30,12 @@ const LOCKED_FEATURES = [
 
 function LockedScreen() {
   const navigate = useNavigate();
-  const { approvalStatus, restaurant, refreshRestaurant, refreshing } = useOwnerAuth();
+  const { approvalStatus, restaurant, restaurantId, refreshRestaurant, refreshing } = useOwnerAuth();
   const copy = approvalCopy(approvalStatus);
+  // Documents the admin rejected: approval waits on them, so name them and why, right here.
+  const { data: documents = [] } = useDocuments(restaurantId);
+  const rejectedDocs = documents.filter((d) => d.status === "rejected");
+  const labelOf = (type) => DOCUMENT_TYPES.find((d) => d.type === type)?.label ?? "Document";
 
   return (
     <DashboardLayout>
@@ -54,6 +59,34 @@ function LockedScreen() {
               <span className="font-semibold">Reason from the admin: </span>
               {restaurant.rejectionReason}
             </p>
+          ) : null}
+
+          {rejectedDocs.length > 0 ? (
+            <div className="mx-auto mt-4 max-w-md rounded-lg bg-red-50 px-4 py-3 text-left text-sm text-brand-maroon">
+              <p className="flex items-center gap-2 font-semibold">
+                <FileWarning className="h-4 w-4 shrink-0" />
+                {rejectedDocs.length === 1 ? "1 document needs" : `${rejectedDocs.length} documents need`} re-uploading
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {rejectedDocs.map((d) => (
+                  <li key={d._id}>
+                    <span className="font-semibold">{labelOf(d.type)}</span>
+                    {d.rejectionReason ? `: ${d.rejectionReason}` : ""}
+                  </li>
+                ))}
+              </ul>
+              <Button
+                size="sm"
+                className="mt-3 bg-brand-gradient text-white hover:brightness-105"
+                onClick={() =>
+                  rejectedDocs.every((d) => d.type === "bank_statement")
+                    ? navigate("/payments/settings")
+                    : navigate("/store-settings#compliance-documents")
+                }
+              >
+                Re-upload documents
+              </Button>
+            </div>
           ) : null}
 
           <div className="mx-auto mt-6 max-w-md text-left">

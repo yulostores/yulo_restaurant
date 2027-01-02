@@ -6,7 +6,7 @@
 // that. This is that missing half: what an owner uploads here is what a reviewer opens
 // there, with the same per-document verified / rejected state read back on both sides.
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -118,7 +118,7 @@ function DocumentRow({ definition, doc, onUpload, onDelete, onView, busy, error 
               onClick={() => inputRef.current?.click()}
             >
               {busy ? <Loader2 className="animate-spin" /> : <Upload />}
-              {busy ? "Uploading…" : doc?.url ? "Replace" : "Upload"}
+              {busy ? "Uploading…" : doc?.status === "rejected" ? "Re-upload" : doc?.url ? "Replace" : "Upload"}
             </Button>
           )}
           {doc?.url && !locked ? (
@@ -137,9 +137,21 @@ function DocumentRow({ definition, doc, onUpload, onDelete, onView, busy, error 
       </div>
 
       {doc?.status === "rejected" ? (
-        <p className="mt-2 text-xs text-ds-e700 sm:pl-[54px]">
-          This document was rejected during review. Upload a clearer or corrected copy — it
-          goes straight back into review.
+        <div className="mt-2 rounded-xl bg-ds-e100 px-3 py-2 text-xs text-ds-e700 sm:ml-[54px]">
+          {doc.rejectionReason ? (
+            <p>
+              <span className="font-semibold">Rejected: </span>
+              {doc.rejectionReason}
+            </p>
+          ) : (
+            <p className="font-semibold">This document was rejected during review.</p>
+          )}
+          <p className="mt-0.5">Upload a corrected copy with Re-upload. It goes straight back into review.</p>
+        </div>
+      ) : null}
+      {doc?.status === "pending" && doc.previousRejection ? (
+        <p className="mt-2 text-xs text-ds-text3 sm:pl-[54px]">
+          Re-uploaded after a rejection. Under review again.
         </p>
       ) : null}
       {error ? <p className="mt-2 text-xs text-ds-e700 sm:pl-[54px]">{error}</p> : null}
@@ -163,6 +175,13 @@ export default function ComplianceDocuments({ restaurantId, className }) {
   // The document waiting on the "remove" confirm: { type, docId, label }.
   const [removing, setRemoving] = useState(null);
 
+  // "Re-upload documents" on the locked screen links to /store-settings#compliance-documents;
+  // the page renders after navigation, so scroll once the list is in.
+  useEffect(() => {
+    if (isLoading || window.location.hash !== "#compliance-documents") return;
+    document.getElementById("compliance-documents")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [isLoading]);
+
   const byType = Object.fromEntries(documents.map((d) => [d.type, d]));
   const viewedDoc = viewingType ? byType[viewingType] : null;
   const viewedDefinition = viewingType
@@ -178,6 +197,7 @@ export default function ComplianceDocuments({ restaurantId, className }) {
   );
 
   const uploadedCount = COMPLIANCE_TYPES.filter(({ type }) => byType[type]?.url).length;
+  const rejected = COMPLIANCE_TYPES.filter(({ type }) => byType[type]?.status === "rejected");
   const verifiedCount = COMPLIANCE_TYPES.filter(
     ({ type }) => byType[type]?.status === "verified",
   ).length;
@@ -221,7 +241,7 @@ export default function ComplianceDocuments({ restaurantId, className }) {
   };
 
   return (
-    <Card className={cn("flex flex-col gap-5 p-6", className)}>
+    <Card id="compliance-documents" className={cn("flex scroll-mt-6 flex-col gap-5 p-6", className)}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold leading-[1.3] tracking-[-0.2px] text-ds-text">
@@ -240,6 +260,14 @@ export default function ComplianceDocuments({ restaurantId, className }) {
           {uploadedCount > 0 ? <Badge variant="ok">{verifiedCount} verified</Badge> : null}
         </span>
       </div>
+      {rejected.length > 0 ? (
+        <div role="alert" className="rounded-2xl border border-ds-e100 bg-ds-e100 px-4 py-3 text-sm text-ds-e700">
+          <span className="font-semibold">
+            {rejected.length === 1 ? "1 document was" : `${rejected.length} documents were`} rejected:
+          </span>{" "}
+          {rejected.map((d) => d.label).join(", ")}. See the reason under each one and re-upload a corrected copy.
+        </div>
+      ) : null}
       <div>
         {isLoading ? (
           <p className="text-sm text-ds-text2">Loading documents…</p>
