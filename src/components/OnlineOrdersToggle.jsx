@@ -1,6 +1,7 @@
 // "Accept online orders" in the top bar. Off: the customer app can't place delivery/takeaway
 // orders here; QR table orders keep working. The server also turns it off at the
-// restaurant's closing time, so the status is re-read every minute.
+// restaurant's closing time (and back on at opening time, if closing turned it off), so the
+// status is re-read every minute.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -42,10 +43,10 @@ export default function OnlineOrdersToggle({ restaurantId }) {
   const on = data ? data.acceptingOnlineOrders : true;
   const autoOff = Boolean(data?.onlineOrdersAutoOff);
   const hint = on
-    ? "Customers can order from the app. Turns off automatically at closing time."
+    ? "Customers can order from the app. Turns off automatically at closing time and back on at opening time."
     : autoOff
-      ? "Turned off at closing time. Turn on to take app orders again. QR table orders still work."
-      : "Customers can't order from the app. QR table orders still work.";
+      ? "Turned off at closing time. Turns back on at opening time, or turn it on now. QR table orders still work."
+      : "Paused by you. Stays off until you turn it on, even at opening time. QR table orders still work.";
 
   return (
     <label
