@@ -51,6 +51,10 @@ export const ownerApi = {
   // verified or rejected; a rejected one is fixed by uploading again, which resets it
   // to pending. Uploaded one at a time: multipart with the file under `document` and
   // the document's `type` alongside it. JPEG/PNG/WebP/PDF, 5 MB max.
+  // "Accept online orders": off refuses customer-app orders (QR table orders keep working).
+  // It also turns itself off at the restaurant's closing time, so the portal polls it.
+  getOnlineOrders: (rId) => client.get(`/owner/${rId}/online-orders`),
+  setOnlineOrders: (rId, accepting) => client.patch(`/owner/${rId}/online-orders`, { accepting }),
   getDocuments: (rId) => client.get(`/owner/${rId}/documents`),
   uploadDocument: (rId, type, file) => {
     const fd = new FormData();

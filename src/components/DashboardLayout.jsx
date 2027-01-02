@@ -8,6 +8,7 @@ import { Bell, Menu, Moon, Sun, Volume2, VolumeX } from "lucide-react";
 
 import Sidebar from "@/components/Sidebar";
 import IncomingOrdersAlert from "@/components/IncomingOrdersAlert";
+import OnlineOrdersToggle from "@/components/OnlineOrdersToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useOwnerAuthSafe } from "@/context/OwnerAuthContext";
 import { usePendingOrders } from "@/hooks/owner/useOrderApproval";
@@ -80,6 +81,9 @@ export function Topbar({ onMenuToggle, title, subtitle }) {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Customer-app orders on/off; only an approved restaurant takes orders at all. */}
+        {ownerCtx?.isApproved ? <OnlineOrdersToggle restaurantId={restaurantId} /> : null}
+
         <button
           type="button"
           onClick={toggle}
