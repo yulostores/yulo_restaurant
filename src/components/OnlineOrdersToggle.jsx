@@ -20,6 +20,9 @@ export default function OnlineOrdersToggle({ restaurantId }) {
     queryFn: () => ownerApi.getOnlineOrders(restaurantId).then((r) => r.data.data),
     enabled: !!restaurantId,
     refetchInterval: POLL_MS,
+    // Keeps checking in a background tab too (owners leave the portal open behind other
+    // windows), like the incoming-orders poll.
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
   });
   const mutation = useMutation({
